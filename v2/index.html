@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B2138">
+<title>Ultra Pair</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1B2138;--card:#1F2538;--deep:#151A2A;--line:#2A3150;--ink:#E6EAF5;--mut:#8C95B0;--sub:#B8C0D8;--g:#2EE06A;--t:#0E8FA6;--lab:#8FB4FF;--bad:#FF8FA0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px}
+.lab{font-size:14px;font-weight:600;letter-spacing:1px;color:var(--lab)}
+.muted{color:var(--mut)}
+.btn{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600}
+.btn.pri{background:var(--t);border-color:var(--t);color:#fff}
+.btn.bad{color:var(--bad);border-color:#4A2A35}
+.btn.sm{padding:10px 14px;font-size:14px;border-radius:12px}
+.tg{width:44px;height:24px;border-radius:12px;background:#3A4260;position:relative;display:inline-block;transition:background .15s}
+.tg i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--g)}.tg.on i{left:23px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;background:#121726;box-shadow:inset 0 2px 4px #0006;outline:none;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3A4260,#1A1F30);border:2px solid var(--g);box-shadow:0 0 8px #2EE06A88}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#2A3150;border:2px solid var(--g)}
+.knob{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.tabs{position:sticky;bottom:0;margin:0 16px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-radius:18px;border:1px solid var(--line);background:var(--deep)}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 0;border-radius:13px;border:none;background:none;color:var(--sub);font-size:15px;font-weight:600}
+.tabs button.on{background:var(--t);color:#fff}
+.stat{padding:10px;border-radius:12px;background:var(--deep)}
+.stat b{display:block;font-size:15px;margin-top:2px}
+.stat span{font-size:11px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0B0F1A;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--t);color:#fff;font-style:normal;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.lang{display:flex;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--deep)}
+.lang button{padding:5px 8px;border-radius:7px;border:none;background:none;font-size:11px;font-weight:700;color:var(--sub)}
+.lang button.on{background:var(--t);color:#fff}
+.row{display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ======== màn hình kết nối ======== -->
+<section id="scrConnect" style="padding:48px 24px 32px;display:flex;flex-direction:column;flex:1">
+  <div class="row"><span class="lab" style="flex:1;letter-spacing:3px">ULTRA PAIR</span><div class="lang"><button data-lang="vi" class="on">VI</button><button data-lang="en">EN</button></div></div>
+  <h1 style="margin:8px 0 0;font-size:30px;line-height:1.15" data-t="cTitle">Kết nối với UltraPair của bạn</h1>
+  <div style="display:flex;justify-content:center;margin:32px 0">
+    <svg width="160" height="160" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="86" fill="none" stroke="#2A3150" stroke-width="2"/><circle cx="90" cy="90" r="62" fill="none" stroke="#2A3150" stroke-width="2"/><circle cx="90" cy="90" r="38" fill="#123A26"/><path d="M80 72l22 18-11 9V63l11 9-22 18" fill="none" stroke="#2EE06A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div class="step"><i>1</i><div data-t="s1">Cắm UltraPair vào iPod.</div></div>
+    <div class="step"><i>2</i><div data-t="s2">Đè nút trên UltraPair 6 giây tới khi đèn nháy 3 lần.</div></div>
+    <div class="step"><i>3</i><div data-t="s3">Bấm Tìm thiết bị và chọn “ULTRA PAIR - xxxx”.</div></div>
+  </div>
+  <div style="flex:1;min-height:24px"></div>
+  <button id="btnFind" class="btn pri" style="padding:18px;font-size:17px" data-t="find">Tìm thiết bị</button>
+  <button id="btnDemo" class="btn" style="margin-top:10px;background:none;border:none;color:var(--sub);font-size:14px" data-t="demo">Xem thử không cần thiết bị</button>
+  <div id="support" class="muted" style="text-align:center;font-size:13px;margin-top:8px" data-t="noPair">Không cần ghép trong cài đặt Bluetooth của điện thoại.</div>
+</section>
+
+<!-- ======== app ======== -->
+<section id="scrApp" class="hidden" style="display:flex;flex-direction:column;flex:1">
+  <div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px">
+    <div class="row">
+      <span class="lab" style="flex:1;letter-spacing:3px;font-size:13px">ULTRA PAIR</span>
+      <div class="lang"><button data-lang="vi" class="on">VI</button><button data-lang="en">EN</button></div>
+    </div>
+    <button id="spkCard" class="row" style="padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:left;gap:12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>
+      <span style="flex:1;min-width:0"><span id="hSpk" style="display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</span><span id="hState" style="display:block;font-size:12px;margin-top:2px" class="muted">—</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C95B0" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="row" style="padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--sub)">
+      <span id="ipodDot" style="width:8px;height:8px;border-radius:50%;background:#3A4260;flex:none"></span><span id="ipodTxt">—</span>
+    </div>
+  </div>
+
+  <div style="flex:1;padding:14px 16px 16px">
+    <!-- Nghe -->
+    <div id="tabListen">
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div id="volKnob" class="knob" style="position:relative;width:250px;height:250px" role="slider" aria-label="Âm lượng" tabindex="0">
+          <svg width="250" height="250" viewBox="0 0 250 250" aria-hidden="true">
+            <defs><radialGradient id="kb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#2E3554"/><stop offset="1" stop-color="#151A2A"/></radialGradient></defs>
+            <circle cx="125" cy="125" r="108" fill="none" stroke="#0F1320" stroke-width="20" stroke-linecap="round" stroke-dasharray="509 679" transform="rotate(135 125 125)"/>
+            <circle id="volArc" cx="125" cy="125" r="108" fill="none" stroke="#2EE06A" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 679" transform="rotate(135 125 125)" style="filter:drop-shadow(0 0 8px #2EE06A)"/>
+            <circle cx="125" cy="125" r="88" fill="#10141F"/>
+            <circle cx="125" cy="125" r="78" fill="url(#kb)" stroke="#3A4260" stroke-width="2"/>
+            <circle id="volDot" cx="125" cy="125" r="6" fill="#fff"/>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+            <div id="volNum" style="font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums">—</div>
+            <div id="volMaxT" class="muted" style="font-size:12px;margin-top:4px">/ —</div>
+          </div>
+        </div>
+        <div class="row" style="gap:18px;margin-top:4px">
+          <button id="volDn" aria-label="Giảm âm lượng" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px">−</button>
+          <div style="font-size:13px;font-weight:600;letter-spacing:4px;color:var(--sub)" data-t="vol">ÂM LƯỢNG</div>
+          <button id="volUp" aria-label="Tăng âm lượng" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px">+</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button id="dspBtn" class="row" style="gap:10px;padding:8px 12px 8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600">DSP <span id="dspTg" class="tg"><i></i></span></button>
+        <div style="flex:1"></div>
+        <button id="eqDef" class="btn sm" data-t="def">Mặc định</button>
+        <button id="eqSave" class="btn sm pri" data-t="save">Lưu</button>
+      </div>
+      <div id="eqBox" style="margin-top:12px;padding:10px 10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--deep)">
+        <svg id="chart" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg>
+      </div>
+      <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:16px"></div>
+      <div id="fine" class="card hidden" style="margin-top:12px;padding:14px">
+        <div class="row" style="margin-bottom:10px"><span id="fineLbl" class="lab" style="flex:1"></span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+        <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
+      </div>
+      <div class="muted" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
+    </div>
+
+    <!-- Loa -->
+    <div id="tabSpeaker" class="hidden">
+      <div class="card">
+        <div class="lab" data-t="spkNow">LOA ĐANG KẾT NỐI</div>
+        <div id="sName" style="font-size:20px;font-weight:700;margin-top:6px">—</div>
+        <div id="sMac" class="muted" style="font-size:12px;margin-top:2px"></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+          <div class="stat"><span>Codec</span><b id="sCodec">—</b></div>
+          <div class="stat"><span data-t="rate">Tốc độ</span><b id="sRate">—</b></div>
+          <div class="stat"><span data-t="sig">Sóng</span><b id="sSig">—</b></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+        <button id="bPair" class="btn pri" data-t="pair">Ghép loa / tai nghe mới</button>
+        <button id="bConn" class="btn" data-t="reconn">Nối lại loa đã lưu</button>
+        <button id="bDisc" class="btn" data-t="disc">Ngắt kết nối</button>
+        <button id="bForget" class="btn bad" data-t="forget">Quên loa đã lưu</button>
+      </div>
+      <p class="muted" style="margin:14px 4px 0;font-size:13px;line-height:1.5" data-t="pairTip">Mẹo: đè nút trên UltraPair 3 giây cũng ghép được loa mới.</p>
+    </div>
+
+    <!-- Cài đặt -->
+    <div id="tabSettings" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="row" style="align-items:flex-start;gap:12px">
+          <div style="flex:1"><div class="lab" data-t="autoOff">TỰ TẮT</div><div style="font-size:13px;color:var(--sub);margin-top:4px;line-height:1.45" data-t="autoOffD">Tắt khi không có nhạc hoặc không có loa. Nhấn nút trên UltraPair để bật lại.</div></div>
+          <div id="offTxt" style="font-size:20px;font-weight:700;color:var(--g);white-space:nowrap">—</div>
+        </div>
+        <input id="offRange" type="range" min="0" max="30" step="1" style="margin-top:16px" aria-label="Phút tự tắt">
+        <div class="row muted" style="justify-content:space-between;font-size:11px;margin-top:6px"><span data-t="never">Không tắt</span><span id="offMaxT">30 phút</span></div>
+      </div>
+      <div class="card">
+        <div class="row" style="gap:12px">
+          <div style="flex:1"><div class="lab">FIRMWARE</div><div id="fwTxt" style="font-size:13px;color:var(--sub);margin-top:4px">—</div></div>
+          <label class="btn sm pri" style="display:inline-block"><span data-t="update">Cập nhật</span><input id="otaFile" type="file" accept=".bin" style="display:none"></label>
+        </div>
+        <div id="otaBox" class="hidden" style="margin-top:14px">
+          <div style="height:10px;border-radius:5px;background:#121726;overflow:hidden"><div id="otaBar" style="height:100%;width:0;background:var(--g);box-shadow:0 0 8px #2EE06A"></div></div>
+          <div class="row" style="margin-top:6px"><span id="otaMsg" class="muted" style="flex:1;font-size:12px"></span><button id="otaStop" class="btn sm" style="padding:6px 10px">Hủy</button></div>
+        </div>
+      </div>
+      <div class="card" style="padding:6px 18px;font-size:14px">
+        <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><span class="muted" style="flex:1" data-t="dev">Thiết bị</span><span id="iDev">—</span></div>
+        <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><span class="muted" style="flex:1">iPod</span><span id="iIpod">—</span></div>
+        <div class="row" style="padding:12px 0"><span class="muted" style="flex:1" data-t="leave">Ngắt app</span><button id="bLeave" class="btn sm" data-t="leaveB">Ngắt</button></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="Listen" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span data-t="tListen">Nghe</span></button>
+    <button data-tab="Speaker"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M3 18a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2zm18 0a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/></svg><span data-t="tSpk">Loa</span></button>
+    <button data-tab="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"/></svg><span data-t="tSet">Cài đặt</span></button>
+  </nav>
+</section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $=id=>document.getElementById(id);
+const FQ=[80,250,1000,4000,10000], FL=['80','250','1K','4K','10K'], FN=['80 Hz','250 Hz','1 kHz','4 kHz','10 kHz'];
+const S={link:null,st:{},vol:0,volMax:32,eq:[0,0,0,0,0],dsp:1,off:600,offMax:1800,fw:'—',lang:'vi',fine:-1};
+
+/* ---------- ngôn ngữ ---------- */
+const EN={cTitle:'Connect to your UltraPair',s1:'Plug UltraPair into your iPod.',s2:'Hold the UltraPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “ULTRA PAIR - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the UltraPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the UltraPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
+const VI={}; document.querySelectorAll('[data-t]').forEach(e=>VI[e.dataset.t]=e.textContent);
+const tr=(vi,en)=>S.lang==='en'?en:vi;
+function setLang(l){ S.lang=l; try{localStorage.setItem('up_lang',l)}catch(e){}
+  document.documentElement.lang=l; document.querySelectorAll('[data-t]').forEach(e=>{ const k=e.dataset.t; e.textContent=(l==='en'?EN[k]:VI[k])||e.textContent; });
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===l)); renderAll(); }
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+
+let toastT; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
+function kv(s){ const o={}; const re=/(\w+)=("([^"]*)"|\S+)/g; let m; while((m=re.exec(s))) o[m[1]]=m[3]!==undefined?m[3]:m[2]; return o; }
+const buzz=()=>{ try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} };
+
+/* ---------- núm xoay ---------- */
+const ang=f=>(135+270*f)*Math.PI/180;
+function knobDrag(el,frac,set,onTap){
+  let on=false,last=null,moved=false,sx=0,sy=0;
+  const upd=ev=>{ const r=el.getBoundingClientRect(); let a=Math.atan2(ev.clientY-(r.top+r.height/2),ev.clientX-(r.left+r.width/2))*180/Math.PI; a=(a+360)%360; let rel=(a-135+360)%360; if(rel>270) rel=rel>315?0:270; const v=set(rel/270,true); if(v!==last){ if(last!==null) buzz(); last=v; } };
+  el.addEventListener('pointerdown',ev=>{ on=true; moved=false; sx=ev.clientX; sy=ev.clientY; last=null; try{el.setPointerCapture(ev.pointerId)}catch(e){} ev.preventDefault(); });
+  el.addEventListener('pointermove',ev=>{ if(!on) return; if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return; moved=true; upd(ev); });
+  const end=()=>{ if(!on) return; on=false; if(!moved && onTap) onTap(); else set(null,false); };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+}
+// âm lượng
+function drawVol(){ const f=S.volMax?S.vol/S.volMax:0, a=ang(f);
+  $('volArc').setAttribute('stroke-dasharray',Math.round(509*f)+' 679');
+  $('volDot').setAttribute('cx',(125+64*Math.cos(a)).toFixed(1)); $('volDot').setAttribute('cy',(125+64*Math.sin(a)).toFixed(1));
+  $('volNum').textContent=S.link?S.vol:'—'; $('volMaxT').textContent='/ '+S.volMax; }
+let volT=null;
+function setVol(v){ v=Math.max(0,Math.min(S.volMax,v)); if(v===S.vol) return v; S.vol=v; drawVol(); clearTimeout(volT); volT=setTimeout(()=>send('VOL '+S.vol),120); return v; }
+knobDrag($('volKnob'),null,(f,live)=>f===null?S.vol:setVol(Math.round(f*S.volMax)));
+$('volUp').onclick=()=>{ setVol(S.vol+1); buzz(); }; $('volDn').onclick=()=>{ setVol(S.vol-1); buzz(); };
+// EQ
+const eqT=[null,null,null,null,null];
+function setBand(i,v,sendIt=true){ v=Math.max(-12,Math.min(12,Math.round(v*2)/2)); if(v===S.eq[i]) return v; S.eq[i]=v; drawEq(); if(sendIt){ clearTimeout(eqT[i]); eqT[i]=setTimeout(()=>send('SET eq'+(i+1)+'_g '+S.eq[i]),120); } return v; }
+(function buildKnobs(){ const box=$('knobs');
+  FQ.forEach((f,i)=>{ const d=document.createElement('div'); d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
+    d.innerHTML=`<svg class="knob" width="64" height="64" viewBox="0 0 64 64" role="slider" aria-label="${FN[i]}"><circle cx="32" cy="32" r="27" fill="none" stroke="#0F1320" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(135 32 32)"/><circle class="arc" cx="32" cy="32" r="27" fill="none" stroke="#2EE06A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(135 32 32)" style="filter:drop-shadow(0 0 4px #2EE06A)"/><circle cx="32" cy="32" r="20" fill="url(#kb)" stroke="#3A4260" stroke-width="1.5"/><line class="ptr" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span style="font-size:11px;font-weight:600;letter-spacing:1px;color:var(--sub)">${FL[i]}</span><span class="v muted" style="font-size:11px;font-variant-numeric:tabular-nums">0 dB</span>`;
+    box.appendChild(d);
+    knobDrag(d.querySelector('svg'),null,(fr,live)=>fr===null?S.eq[i]:setBand(i,fr*24-12),()=>{ S.fine=S.fine===i?-1:i; drawEq(); });
+  }); })();
+function drawEq(){
+  const W=336,H=110, lx=f=>W*(Math.log10(f)-1.3)/3, ly=db=>55-db*37/12;
+  const g=f=>!S.dsp?0:S.eq.reduce((a,v,i)=>{const d=Math.log2(f/FQ[i]);return a+v*Math.exp(-d*d/1.1);},0);
+  let p=[]; for(let k=0;k<=60;k++){ const f=Math.pow(10,1.3+3*k/60); p.push(lx(f).toFixed(1)+' '+ly(Math.max(-12,Math.min(12,g(f)))).toFixed(1)); }
+  const line='M'+p.join(' L');
+  $('chart').innerHTML=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+FQ.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`;
+  [...$('knobs').children].forEach((d,i)=>{ const v=S.eq[i], f=(v+12)/24, a=ang(f), l=d.querySelector('.ptr');
+    d.querySelector('.arc').setAttribute('stroke-dasharray',Math.round(127*f)+' 170');
+    l.setAttribute('x1',(32+8*Math.cos(a)).toFixed(1)); l.setAttribute('y1',(32+8*Math.sin(a)).toFixed(1)); l.setAttribute('x2',(32+16*Math.cos(a)).toFixed(1)); l.setAttribute('y2',(32+16*Math.sin(a)).toFixed(1));
+    d.querySelector('.v').textContent=(v>0?'+':'')+v+' dB'; d.querySelector('svg').setAttribute('aria-valuetext',v+' dB'); });
+  $('knobs').style.opacity=$('eqBox').style.opacity=S.dsp?1:.4;
+  $('dspTg').classList.toggle('on',!!S.dsp); $('dspBtn').style.borderColor=S.dsp?'var(--g)':'var(--line)';
+  $('fine').classList.toggle('hidden',S.fine<0);
+  if(S.fine>=0){ $('fineLbl').textContent=FN[S.fine]; $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
+}
+$('fineRange').oninput=e=>setBand(S.fine,+e.target.value);
+$('dspBtn').onclick=()=>{ S.dsp=S.dsp?0:1; drawEq(); send('SET eq_en '+S.dsp); };
+$('eqDef').onclick=()=>{ if(!confirm(tr('Đưa EQ về mặc định (0 dB)?','Reset EQ to default (0 dB)?'))) return; S.eq=[0,0,0,0,0]; drawEq(); send('EQRESET'); setTimeout(()=>send('GET'),400); };
+$('eqSave').onclick=()=>{ send('SAVE'); S.waitSave=true; };
+
+/* ---------- trạng thái ---------- */
+const STN={A2DP:['Đang phát','Playing'],ACL:['Đang nối','Connecting'],PAGING:['Đang gọi loa','Calling speaker'],SEARCH:['Đang tìm loa','Searching'],WAIT_IN:['Chờ loa','Waiting for speaker'],IDLE:['Chưa nối loa','No speaker'],HOLD:['Đã ngắt','Disconnected']};
+function renderAll(){
+  const k=S.st, st=k.state||'', ok=st==='A2DP', nm=(k.name&&k.name!=='-')?k.name:'';
+  $('hSpk').textContent=nm||tr('Chưa có loa','No speaker'); $('sName').textContent=nm||'—'; $('sMac').textContent=k.mac&&k.mac!=='-'?k.mac:'';
+  const sn=STN[st]?tr(...STN[st]):(st||'—');
+  $('hState').textContent=sn+(ok&&S.codec?' · '+S.codec:''); $('hState').style.color=ok?'var(--g)':(st==='ACL'||st==='PAGING'||st==='SEARCH'?'#F5C451':'var(--mut)');
+  const ip=k.ipod, ipOk=ip==='NEW'||ip==='SILENT';
+  $('ipodDot').style.background=ipOk?'var(--g)':'#3A4260'; $('ipodDot').style.boxShadow=ipOk?'0 0 6px #2EE06A':'none';
+  $('ipodTxt').textContent=ipOk?tr('iPod đã kết nối · chỉnh âm lượng bằng núm bên dưới','iPod connected · use the knob below for volume'):tr('Chưa nhận iPod','iPod not detected');
+  $('iIpod').textContent=ipOk?tr('Đã nhận','Connected'):tr('Chưa nhận','Not detected');
+  $('sCodec').textContent=S.codec||'—'; $('sRate').textContent=S.kbps?S.kbps+' kbps':'—';
+  const r=parseInt(k.rssi); $('sSig').textContent=isNaN(r)?'—':(r>-60?tr('Tốt','Good'):r>-75?tr('Khá','Fair'):tr('Yếu','Weak'));
+  $('fwTxt').textContent=S.fw; $('iDev').textContent=S.devName||'—';
+  const m=Math.round(S.off/60); $('offTxt').textContent=S.off? m+' '+tr('phút','min') : tr('Không','Never');
+  $('offRange').max=Math.floor(S.offMax/60); $('offRange').value=m; $('offMaxT').textContent=Math.floor(S.offMax/60)+' '+tr('phút','min');
+  drawVol(); drawEq();
+}
+let offT; $('offRange').oninput=e=>{ S.off=(+e.target.value)*60; renderAll(); clearTimeout(offT); offT=setTimeout(()=>send('SET auto_off '+S.off),300); };
+
+/* ---------- tab ---------- */
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){ ['Listen','Speaker','Settings'].forEach(x=>$('tab'+x).classList.toggle('hidden',x!==t)); document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); }
+$('spkCard').onclick=()=>showTab('Speaker');
+$('bPair').onclick=()=>{ if(!confirm(tr('Ghép loa mới? Loa cũ sẽ được thay khi ghép xong.','Pair a new speaker? The saved one is replaced when pairing succeeds.'))) return; send('PAIR'); toast(tr('Đang tìm loa gần nhất…','Searching for the nearest speaker…')); };
+$('bConn').onclick=()=>{ send('CONNECT'); toast(tr('Đang nối lại loa…','Reconnecting…')); };
+$('bDisc').onclick=()=>send('DISCONNECT');
+$('bForget').onclick=()=>{ if(confirm(tr('Quên loa đã lưu?','Forget the saved speaker?'))) send('FORGET'); };
+
+/* ---------- dòng từ chip ---------- */
+function onLine(raw){
+  let line=raw.replace(/^(\[[0-9:.]+\]\s*)+/,'').replace(/\r/g,'').trim(); if(!line) return;
+  if(OTA.onLine(line)) return;
+  const sp=line.indexOf(' '), head=sp<0?line:line.slice(0,sp), rest=sp<0?'':line.slice(sp+1), k=kv(rest);
+  if(head==='ST'){ S.st=k; }
+  else if(head==='INFO'){ if(k.fw) S.fw=k.fw; }
+  else if(head==='STAT'){ const sub=rest.split(' ')[0], q=kv(rest.slice(sub.length+1));
+    if(sub==='ui'||sub==='vol'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined) S.vol=+q.vol; }
+    if(sub==='codec'&&q.enc==='1'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
+    if(sub==='plab'&&q.auto_off!==undefined) S.off=+q.auto_off; }
+  else if(head==='P'){ const m=/^eq([1-5])_g$/.exec(k.name||''); if(m&&k.v!==undefined) S.eq[+m[1]-1]=+k.v;
+    if(k.name==='eq_en') S.dsp=+k.v?1:0; if(k.name==='auto_off'){ S.off=+k.v; if(k.max) S.offMax=+k.max; } }
+  else if(head==='EVT'){ const ev=rest.split(' ')[0], q=kv(rest.slice(ev.length+1));
+    if(ev==='ENC_ON'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
+    if(ev==='ENC_OFF'){ S.codec=''; S.kbps=''; }
+    if(ev==='VOL'||ev==='BT_VOL'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined && !volT) S.vol=+q.vol; }
+    if(ev==='CONNECTED') toast(tr('Đã nối ','Connected ')+(q.name||''));
+    if(ev==='PAIR'||ev==='PICK') toast(tr('Ghép: ','Pairing: ')+(q.name||q.mac||''));
+    if(ev==='POWER') toast(tr('UltraPair đang tắt','UltraPair is turning off')); }
+  else if(head==='OK'){ if(/^SAVE/.test(rest)){ toast(tr('Đã lưu vào UltraPair','Saved to UltraPair')); S.waitSave=false; } }
+  else if(head==='ERR'){ if(/^SAVE/.test(rest)) toast(tr('Firmware này chưa cho lưu qua BLE (cần bản mới)','This firmware cannot save over BLE yet')); else if(/denied/.test(rest)) toast(tr('Chức năng chưa mở cho app','Not available in the app')); else toast('Lỗi: '+rest); }
+  if(volT && head!=='EVT') {} 
+  renderAll();
+}
+
+/* ---------- BLE ---------- */
+let dev=null, rx=null, buf='', q=[], busy=false, pingT=null;
+const enc=new TextEncoder(), dec=new TextDecoder();
+async function pump(){ if(busy) return; busy=true;
+  try{ while(q.length && rx){ const d=q.shift(); for(let i=0;i<d.length;i+=20){ const c=d.slice(i,i+20); if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c); } await new Promise(r=>setTimeout(r,15)); } }
+  catch(e){ toast(tr('Gửi lệnh lỗi','Send failed')); }
+  busy=false; if(volT){ volT=null; } }
+function send(cmd){ if(S.link==='demo'){ demo(cmd); return; } if(!rx||OTA.run) return; q.push(enc.encode(cmd+'\n')); pump(); }
+function onNotify(ev){ buf+=dec.decode(ev.target.value); let i; while((i=buf.search(/[\r\n]/))>=0){ const l=buf.slice(0,i); buf=buf.slice(i+1); onLine(l); } if(buf.length>4096) buf=''; }
+async function connect(){
+  if(!navigator.bluetooth){ toast(tr('Trình duyệt chưa hỗ trợ Bluetooth. Dùng Chrome (Android/máy tính) hoặc Bluefy (iPhone).','This browser has no Web Bluetooth. Use Chrome (Android/desktop) or Bluefy (iPhone).')); return; }
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'ULTRA PAIR'}],optionalServices:[SVC]});
+    dev.addEventListener('gattserverdisconnected',()=>{ if(S.link==='ble'){ cleanup(); toast(tr('Đã ngắt kết nối','Disconnected')); } });
+    const srv=await dev.gatt.connect(), svc=await srv.getPrimaryService(SVC);
+    rx=await svc.getCharacteristic(RXU); const tx=await svc.getCharacteristic(TXU);
+    await tx.startNotifications(); tx.addEventListener('characteristicvaluechanged',onNotify);
+    S.link='ble'; S.devName=dev.name||''; showApp(true);
+    send('INFO'); setTimeout(()=>send('GET'),300); setTimeout(()=>send('GET auto_off'),600); setTimeout(()=>send('STATUS'),900);
+    pingT=setInterval(()=>send('PING'),60000);
+  }catch(e){ if(e&&e.name!=='NotFoundError') toast(tr('Không kết nối được: ','Could not connect: ')+(e.message||e)); }
+}
+function cleanup(){ clearInterval(pingT); pingT=null; rx=null; buf=''; q=[]; S.link=null; OTA.stop=true; showApp(false); }
+function showApp(on){ $('scrConnect').classList.toggle('hidden',on); $('scrApp').classList.toggle('hidden',!on); if(on){ showTab('Listen'); renderAll(); } }
+$('btnFind').onclick=connect;
+$('bLeave').onclick=()=>{ if(S.link==='demo'){ cleanup(); return; } try{ dev&&dev.gatt.disconnect(); }catch(e){} cleanup(); };
+if(!navigator.bluetooth) $('support').textContent=tr('Trình duyệt này chưa hỗ trợ Bluetooth. Dùng Chrome (Android, máy tính) hoặc app Bluefy (iPhone, iPad).','No Web Bluetooth here. Use Chrome (Android, desktop) or the Bluefy app (iPhone, iPad).');
+
+/* ---------- cập nhật firmware (OTA) ---------- */
+function crc16(u8,c=0xFFFF){ for(let i=0;i<u8.length;i++){ c^=u8[i]<<8; for(let b=0;b<8;b++) c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF; } return c; }
+const OTA={run:false,stop:false,w:[],chunk:120,
+  onLine(l){ if(!/^(OK OTA|ERR OTA|OTA ACK|OTA NAK|EVT OTA)/.test(l)) return false;
+    for(const it of this.w.slice()) if(it.re.test(l)){ this.w.splice(this.w.indexOf(it),1); clearTimeout(it.t); it.res(l); }
+    if(/^EVT OTA ABORT/.test(l)&&this.run){ this.stop=true; for(const it of this.w.splice(0)){ clearTimeout(it.t); it.res(l); } } return true; },
+  wait(re,ms){ return new Promise(res=>{ const it={re,res,t:setTimeout(()=>{ const i=this.w.indexOf(it); if(i>=0) this.w.splice(i,1); res(null); },ms)}; this.w.push(it); }); },
+  async write(u8){ for(let i=0;i<u8.length;){ const n=Math.min(this.chunk,u8.length-i), c=u8.slice(i,i+n);
+    try{ if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c); i+=n; }catch(e){ if(this.chunk>20){ this.chunk=20; continue; } throw e; } } },
+  msg(t){ $('otaMsg').textContent=t; },
+  async start(file){
+    if(S.link!=='ble'){ toast(tr('Cần kết nối thiết bị thật','Connect a real device first')); return; }
+    const data=new Uint8Array(await file.arrayBuffer()); if(!data.length) return;
+    if(!confirm(tr(`Cập nhật firmware bằng ${file.name} (${(data.length/1024).toFixed(0)} KB)?\nNhạc sẽ tạm dừng 2-3 phút. Giữ màn hình mở.`,`Update firmware with ${file.name} (${(data.length/1024).toFixed(0)} KB)?\nMusic pauses for 2-3 minutes. Keep this screen open.`))) return;
+    this.run=true; this.stop=false; $('otaBox').classList.remove('hidden'); clearInterval(pingT);
+    while(busy) await new Promise(r=>setTimeout(r,50));
+    const t0=performance.now();
+    try{
+      const pB=this.wait(/^(OK|ERR) OTA/,8000); await this.write(enc.encode(`OTA BEGIN size=${data.length} crc=${crc16(data).toString(16).padStart(4,'0')}\n`));
+      const r=await pB; if(!r||!/^OK OTA BEGIN/.test(r)) throw new Error(r||tr('chip không trả lời','no reply'));
+      const k=kv(r), blk=+k.blk||2048, fr=Math.min(+k.frame||240,240); let off=+k.off||0, tries=0;
+      while(off<data.length){ if(this.stop) throw new Error(tr('đã hủy','cancelled'));
+        const end=Math.min(data.length,(Math.floor(off/blk)+1)*blk), pA=this.wait(/^OTA (ACK|NAK)/,3000);
+        for(let o=off;o<end;o+=fr){ const len=Math.min(fr,end-o), fb=new Uint8Array(8+len); fb[0]=0xA5; fb[1]=o&255; fb[2]=(o>>8)&255; fb[3]=(o>>16)&255; fb[4]=(o>>>24)&255; fb[5]=len; fb.set(data.subarray(o,o+len),6); const c=crc16(fb.subarray(1,6+len)); fb[6+len]=c&255; fb[7+len]=c>>8; await this.write(fb); }
+        const a=await pA;
+        if(a&&/^OTA ACK/.test(a)){ const n=+kv(a).off; if(n>off){off=n;tries=0;} else if(++tries>5) throw new Error(a); }
+        else if(a&&/^OTA NAK/.test(a)){ off=+kv(a).off; if(++tries>8) throw new Error(a); }
+        else if(!this.stop && ++tries>5) throw new Error(tr('mất phản hồi','no ACK'));
+        const p=off*100/data.length; $('otaBar').style.width=p.toFixed(1)+'%'; this.msg(`${p.toFixed(0)}% · ${(off/1024/((performance.now()-t0)/1000)).toFixed(1)} KB/s`);
+      }
+      this.msg(tr('Đang kiểm tra…','Verifying…'));
+      const pE=this.wait(/^(OK|ERR) OTA/,30000); await this.write(enc.encode('OTA END\n')); const e=await pE;
+      if(!e||!/verify=1/.test(e)) throw new Error(e||tr('kiểm tra lỗi','verify failed'));
+      const pP=this.wait(/^(OK|ERR) OTA/,8000); await this.write(enc.encode('OTA APPLY\n')); const ap=await pP;
+      if(!ap||!/^OK OTA APPLY/.test(ap)) throw new Error(ap||'apply');
+      $('otaBar').style.width='100%'; this.msg(tr('Xong! UltraPair đang khởi động lại với firmware mới.','Done! UltraPair is restarting with the new firmware.'));
+    }catch(err){ this.msg(tr('Lỗi: ','Failed: ')+(err.message||err)+tr(' · máy vẫn chạy bản cũ',' · old firmware still running')); try{ if(rx) await this.write(enc.encode('OTA ABORT\n')); }catch(x){} }
+    this.run=false; if(S.link==='ble'&&!pingT) pingT=setInterval(()=>send('PING'),60000);
+  }};
+$('otaFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) OTA.start(f); };
+$('otaStop').onclick=()=>{ OTA.stop=true; };
+
+/* ---------- xem thử ---------- */
+function demoOut(s){ setTimeout(()=>onLine(s),30); }
+function demo(c){ const a=c.trim().split(/\s+/), v=a[0].toUpperCase();
+  if(v==='SET'&&a[1]) demoOut(`P name=${a[1]} v=${a[2]}`+(a[1]==='auto_off'?' max=1800':''));
+  else if(v==='VOL') demoOut(`EVT VOL vol=${a[1]} max=32 src=cmd`);
+  else if(v==='SAVE') demoOut('OK SAVE');
+  else if(v==='EQRESET') [0,1,2,3,4].forEach(i=>demoOut(`P name=eq${i+1}_g v=0`));
+  else if(v==='DISCONNECT') demoOut('ST state=HOLD mac=- name="" rssi=na ipod=NEW');
+  else if(v==='CONNECT') demoOut('ST state=A2DP mac=7A:38:80:E7:99:80 name="WH-1000XM4" rssi=-58 ipod=NEW');
+  else if(v==='PAIR'||v==='FORGET') demoOut('EVT PICK name="Xiaomi Sound Outdoor"'); }
+$('btnDemo').onclick=()=>{ S.link='demo'; S.devName='ULTRA PAIR - DEMO'; showApp(true);
+  ['INFO fw=V2.7.0 proto=1','EVT ENC_ON fs=44100 mode=JOINT bitpool=53 kbps=328','EVT VOL vol=22 max=32 src=sync','ST state=A2DP mac=7A:38:80:E7:99:80 name="WH-1000XM4" rssi=-58 ipod=NEW plab=0','P name=eq1_g v=6','P name=eq2_g v=3','P name=eq_en v=1','P name=auto_off v=600 max=1800'].forEach(demoOut); };
+
+try{ const l=localStorage.getItem('up_lang'); if(l==='en') setLang('en'); }catch(e){}
+renderAll();
+</script>
+</body>
+</html>
