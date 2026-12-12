@@ -11,7 +11,14 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;cursor:pointer;color:inherit}
-.wrap{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.wrap{max-width:440px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+#scrApp{min-height:0}
+#appBody{flex:1;min-height:0;overflow-y:auto;padding:10px 16px 10px;display:flex;flex-direction:column}
+#tabListen{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#volKnob{width:var(--vk);height:var(--vk)}
+:root{--vk:clamp(100px,calc(100dvh - 640px),250px)}
+#knobs .kb svg{width:clamp(48px,8.5dvh,64px);height:clamp(48px,8.5dvh,64px)}
+#fine{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(408px,calc(100vw - 32px));z-index:5;box-shadow:0 8px 30px #000a}
 .hidden{display:none!important}
 .card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px}
 .lab{font-size:14px;font-weight:600;letter-spacing:1px;color:var(--lab)}
@@ -66,27 +73,27 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 
 <!-- ======== app ======== -->
 <section id="scrApp" class="hidden" style="display:flex;flex-direction:column;flex:1">
-  <div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px">
+  <div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:8px">
     <div class="row">
       <span class="lab" style="flex:1;letter-spacing:3px;font-size:13px">ULTRA PAIR</span>
       <div class="lang"><button data-lang="vi" class="on">VI</button><button data-lang="en">EN</button></div>
     </div>
-    <button id="spkCard" class="row" style="padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:left;gap:12px">
+    <button id="spkCard" class="row" style="padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:left;gap:12px">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>
       <span style="flex:1;min-width:0"><span id="hSpk" style="display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</span><span id="hState" style="display:block;font-size:12px;margin-top:2px" class="muted">—</span></span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C95B0" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
-    <div class="row" style="padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--sub)">
+    <div class="row" style="padding:0 4px;font-size:12px;color:var(--sub)">
       <span id="ipodDot" style="width:8px;height:8px;border-radius:50%;background:#3A4260;flex:none"></span><span id="ipodTxt">—</span>
     </div>
   </div>
 
-  <div style="flex:1;padding:14px 16px 16px">
+  <div id="appBody">
     <!-- Nghe -->
     <div id="tabListen">
       <div style="display:flex;flex-direction:column;align-items:center">
-        <div id="volKnob" class="knob" style="position:relative;width:250px;height:250px" role="slider" aria-label="Âm lượng" tabindex="0">
-          <svg width="250" height="250" viewBox="0 0 250 250" aria-hidden="true">
+        <div id="volKnob" class="knob" style="position:relative" role="slider" aria-label="Âm lượng" tabindex="0">
+          <svg width="100%" height="100%" viewBox="0 0 250 250" aria-hidden="true">
             <defs><radialGradient id="kb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#2E3554"/><stop offset="1" stop-color="#151A2A"/></radialGradient></defs>
             <circle cx="125" cy="125" r="108" fill="none" stroke="#0F1320" stroke-width="20" stroke-linecap="round" stroke-dasharray="509 679" transform="rotate(135 125 125)"/>
             <circle id="volArc" cx="125" cy="125" r="108" fill="none" stroke="#2EE06A" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 679" transform="rotate(135 125 125)" style="filter:drop-shadow(0 0 8px #2EE06A)"/>
@@ -95,31 +102,31 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
             <circle id="volDot" cx="125" cy="125" r="6" fill="#fff"/>
           </svg>
           <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
-            <div id="volNum" style="font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums">—</div>
+            <div id="volNum" style="font-size:clamp(30px,calc(var(--vk)*.21),52px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums">—</div>
             <div id="volMaxT" class="muted" style="font-size:12px;margin-top:4px">/ —</div>
           </div>
         </div>
-        <div class="row" style="gap:18px;margin-top:4px">
-          <button id="volDn" aria-label="Giảm âm lượng" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px">−</button>
+        <div class="row" style="gap:18px;margin-top:2px">
+          <button id="volDn" aria-label="Giảm âm lượng" style="width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px">−</button>
           <div style="font-size:13px;font-weight:600;letter-spacing:4px;color:var(--sub)" data-t="vol">ÂM LƯỢNG</div>
-          <button id="volUp" aria-label="Tăng âm lượng" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px">+</button>
+          <button id="volUp" aria-label="Tăng âm lượng" style="width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px">+</button>
         </div>
       </div>
-      <div class="row" style="margin-top:18px">
+      <div class="row">
         <button id="dspBtn" class="row" style="gap:10px;padding:8px 12px 8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600">DSP <span id="dspTg" class="tg"><i></i></span></button>
         <div style="flex:1"></div>
         <button id="eqDef" class="btn sm" data-t="def">Mặc định</button>
         <button id="eqSave" class="btn sm pri" data-t="save">Lưu</button>
       </div>
-      <div id="eqBox" style="margin-top:12px;padding:10px 10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--deep)">
+      <div id="eqBox" style="padding:10px 10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--deep)">
         <svg id="chart" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg>
       </div>
-      <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:16px"></div>
+      <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
       <div id="fine" class="card hidden" style="margin-top:12px;padding:14px">
         <div class="row" style="margin-bottom:10px"><span id="fineLbl" class="lab" style="flex:1"></span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
         <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
       </div>
-      <div class="muted" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
+      <div class="muted hidden" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
     </div>
 
     <!-- Loa -->
@@ -223,7 +230,7 @@ $('volUp').onclick=()=>{ setVol(S.vol+1); buzz(); }; $('volDn').onclick=()=>{ se
 const eqT=[null,null,null,null,null];
 function setBand(i,v,sendIt=true){ v=Math.max(-12,Math.min(12,Math.round(v*2)/2)); if(v===S.eq[i]) return v; S.eq[i]=v; drawEq(); if(sendIt){ clearTimeout(eqT[i]); eqT[i]=setTimeout(()=>send('SET eq'+(i+1)+'_g '+S.eq[i]),120); } return v; }
 (function buildKnobs(){ const box=$('knobs');
-  FQ.forEach((f,i)=>{ const d=document.createElement('div'); d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
+  FQ.forEach((f,i)=>{ const d=document.createElement('div'); d.className='kb'; d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
     d.innerHTML=`<svg class="knob" width="64" height="64" viewBox="0 0 64 64" role="slider" aria-label="${FN[i]}"><circle cx="32" cy="32" r="27" fill="none" stroke="#0F1320" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(135 32 32)"/><circle class="arc" cx="32" cy="32" r="27" fill="none" stroke="#2EE06A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(135 32 32)" style="filter:drop-shadow(0 0 4px #2EE06A)"/><circle cx="32" cy="32" r="20" fill="url(#kb)" stroke="#3A4260" stroke-width="1.5"/><line class="ptr" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span style="font-size:11px;font-weight:600;letter-spacing:1px;color:var(--sub)">${FL[i]}</span><span class="v muted" style="font-size:11px;font-variant-numeric:tabular-nums">0 dB</span>`;
     box.appendChild(d);
     knobDrag(d.querySelector('svg'),null,(fr,live)=>fr===null?S.eq[i]:setBand(i,fr*24-12),()=>{ S.fine=S.fine===i?-1:i; drawEq(); });
