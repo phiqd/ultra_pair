@@ -123,10 +123,12 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
       </div>
       <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
       <div id="fine" class="card hidden" style="margin-top:12px;padding:14px">
-        <div class="row" style="margin-bottom:10px;gap:10px"><span id="fineLbl" class="lab" style="flex:1"></span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span><button id="fineOk" aria-label="Xong" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--g);background:#0E3A24;color:var(--g);display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button></div>
-        <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
-        <div class="row" style="margin:14px 0 8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+        <div id="fineLbl" class="lab" style="margin-bottom:12px"></div>
+        <div class="row" style="margin-bottom:8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
         <input id="fineFreq" type="range" min="0" max="300" step="1" aria-label="Tần số">
+        <div class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="gain">ĐỘ LỢI (dB)</span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+        <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
+        <button id="fineOk" class="btn pri" style="width:100%;margin-top:16px;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span data-t="apply">Áp dụng</span></button>
       </div>
       <div class="muted hidden" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
     </div>
@@ -199,7 +201,7 @@ const f2v=f=>Math.round(300*Math.log10(Math.max(20,Math.min(20000,f))/20)/3), v2
 const S={link:null,st:{},vol:0,volMax:32,eq:[0,0,0,0,0],fq:FQ0.slice(),dsp:1,off:600,offMax:1800,fw:'—',lang:'vi',fine:-1};
 
 /* ---------- ngôn ngữ ---------- */
-const EN={freq:'FREQUENCY',cTitle:'Connect to your UltraPair',s1:'Plug UltraPair into your iPod.',s2:'Hold the UltraPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “ULTRA PAIR - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the UltraPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the UltraPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
+const EN={freq:'FREQUENCY',gain:'GAIN (dB)',apply:'Apply',cTitle:'Connect to your UltraPair',s1:'Plug UltraPair into your iPod.',s2:'Hold the UltraPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “ULTRA PAIR - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the UltraPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the UltraPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
 const VI={}; document.querySelectorAll('[data-t]').forEach(e=>VI[e.dataset.t]=e.textContent);
 const tr=(vi,en)=>S.lang==='en'?en:vi;
 function setLang(l){ S.lang=l; try{localStorage.setItem('up_lang',l)}catch(e){}
@@ -253,7 +255,7 @@ function drawEq(){
   $('knobs').style.opacity=$('eqBox').style.opacity=S.dsp?1:.4;
   $('dspTg').classList.toggle('on',!!S.dsp); $('dspBtn').style.borderColor=S.dsp?'var(--g)':'var(--line)';
   $('fine').classList.toggle('hidden',S.fine<0);
-  if(S.fine>=0){ $('fineLbl').textContent=tr('BĂNG ','BAND ')+(S.fine+1)+' · '+fmtHz(S.fq[S.fine]); $('fineHz').textContent=fmtHz(S.fq[S.fine]); $('fineFreq').value=f2v(S.fq[S.fine]); $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
+  if(S.fine>=0){ $('fineLbl').textContent=tr('BĂNG ','BAND ')+(S.fine+1); $('fineHz').textContent=fmtHz(S.fq[S.fine]); $('fineFreq').value=f2v(S.fq[S.fine]); $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
 }
 let lastFine=null,lastFreq=null;
 $('fineRange').oninput=e=>{ const v=setBand(S.fine,+e.target.value); if(v!==lastFine){ lastFine=v; buzz(); } };
