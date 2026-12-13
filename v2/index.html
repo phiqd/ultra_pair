@@ -18,7 +18,6 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 #volKnob{width:var(--vk);height:var(--vk)}
 :root{--vk:clamp(100px,calc(100dvh - 640px),250px)}
 #knobs .kb svg{width:clamp(48px,8.5dvh,64px);height:clamp(48px,8.5dvh,64px)}
-#fine{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(408px,calc(100vw - 32px));z-index:5;box-shadow:0 8px 30px #000a}
 .hidden{display:none!important}
 .card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px}
 .lab{font-size:14px;font-weight:600;letter-spacing:1px;color:var(--lab)}
@@ -122,13 +121,16 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
         <svg id="chart" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg>
       </div>
       <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
-      <div id="fine" class="card hidden" style="margin-top:12px;padding:14px">
-        <div id="fineLbl" class="lab" style="margin-bottom:12px"></div>
-        <div class="row" style="margin-bottom:8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
-        <input id="fineFreq" type="range" min="0" max="300" step="1" aria-label="Tần số">
-        <div class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="gain">ĐỘ LỢI (dB)</span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
-        <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
-        <button id="fineOk" class="btn pri" style="width:100%;margin-top:16px;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span data-t="apply">Áp dụng</span></button>
+      <div id="fine" class="hidden" style="position:fixed;inset:0;z-index:20;background:#070A12D9;display:flex;align-items:center;justify-content:center;padding:16px">
+        <div class="card" style="width:min(408px,100%);padding:14px;box-shadow:0 12px 40px #000c">
+          <div id="fineLbl" class="lab" style="margin-bottom:10px"></div>
+          <div style="padding:8px 8px 4px;border-radius:14px;border:1px solid var(--line);background:var(--deep)"><svg id="chartBig" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg></div>
+          <div class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+          <input id="fineFreq" type="range" min="0" max="300" step="1" aria-label="Tần số">
+          <div class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="gain">ĐỘ LỢI (dB)</span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+          <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
+          <button id="fineOk" class="btn pri" style="width:100%;margin-top:16px;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span data-t="apply">Áp dụng</span></button>
+        </div>
       </div>
       <div class="muted hidden" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
     </div>
@@ -247,7 +249,7 @@ function drawEq(){
   const g=f=>!S.dsp?0:S.eq.reduce((a,v,i)=>{const d=Math.log2(f/S.fq[i]);return a+v*Math.exp(-d*d/1.1);},0);
   let p=[]; for(let k=0;k<=60;k++){ const f=Math.pow(10,1.3+3*k/60); p.push(lx(f).toFixed(1)+' '+ly(Math.max(-12,Math.min(12,g(f)))).toFixed(1)); }
   const line='M'+p.join(' L');
-  $('chart').innerHTML=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+S.fq.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`;
+  const svgChart=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+S.fq.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`; $('chart').innerHTML=svgChart; $('chartBig').innerHTML=svgChart+(S.fine>=0?`<circle cx="${lx(S.fq[S.fine]).toFixed(1)}" cy="${ly(S.dsp?S.eq[S.fine]:0).toFixed(1)}" r="8" fill="none" stroke="#2EE06A" stroke-width="2"/>`:'');
   [...$('knobs').children].forEach((d,i)=>{ const v=S.eq[i], f=(v+12)/24, a=ang(f), l=d.querySelector('.ptr');
     d.querySelector('.arc').setAttribute('stroke-dasharray',Math.round(127*f)+' 170');
     l.setAttribute('x1',(32+8*Math.cos(a)).toFixed(1)); l.setAttribute('y1',(32+8*Math.sin(a)).toFixed(1)); l.setAttribute('x2',(32+16*Math.cos(a)).toFixed(1)); l.setAttribute('y2',(32+16*Math.sin(a)).toFixed(1));
@@ -262,7 +264,7 @@ $('fineRange').oninput=e=>{ const v=setBand(S.fine,+e.target.value); if(v!==last
 const fqT=[null,null,null,null,null];
 $('fineFreq').oninput=e=>{ const i=S.fine; if(i<0) return; const v=+e.target.value; if(v!==lastFreq){ lastFreq=v; buzz(); } const f=v2f(v); if(f===S.fq[i]) return; S.fq[i]=f; drawEq(); clearTimeout(fqT[i]); fqT[i]=setTimeout(()=>{ fqT[i]=null; S.freqTry=Date.now(); send('SET eq'+(i+1)+'_f '+S.fq[i]); },150); };
 $('fineOk').onclick=()=>{ S.fine=-1; drawEq(); };
-document.addEventListener('pointerdown',e=>{ if(S.fine<0) return; if(e.target.closest('#fine')||e.target.closest('#knobs')) return; S.fine=-1; drawEq(); },true);
+$('fine').addEventListener('pointerdown',e=>{ if(e.target===$('fine')){ S.fine=-1; drawEq(); } });
 $('dspBtn').onclick=()=>{ S.dsp=S.dsp?0:1; drawEq(); send('SET eq_en '+S.dsp); };
 $('eqDef').onclick=()=>{ if(!confirm(tr('Đưa EQ về mặc định (0 dB)?','Reset EQ to default (0 dB)?'))) return; S.eq=[0,0,0,0,0]; drawEq(); send('EQRESET'); setTimeout(()=>send('GET'),400); };
 $('eqSave').onclick=()=>{ send('SAVE'); S.waitSave=true; };
