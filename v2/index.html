@@ -123,8 +123,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
       </div>
       <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
       <div id="fine" class="card hidden" style="margin-top:12px;padding:14px">
-        <div class="row" style="margin-bottom:10px"><span id="fineLbl" class="lab" style="flex:1"></span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+        <div class="row" style="margin-bottom:10px;gap:10px"><span id="fineLbl" class="lab" style="flex:1"></span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span><button id="fineOk" aria-label="Xong" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--g);background:#0E3A24;color:var(--g);display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button></div>
         <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
+        <div class="row" style="margin:14px 0 8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+        <input id="fineFreq" type="range" min="0" max="300" step="1" aria-label="Tần số">
       </div>
       <div class="muted hidden" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
     </div>
@@ -191,11 +193,13 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 'use strict';
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const $=id=>document.getElementById(id);
-const FQ=[80,250,1000,4000,10000], FL=['80','250','1K','4K','10K'], FN=['80 Hz','250 Hz','1 kHz','4 kHz','10 kHz'];
-const S={link:null,st:{},vol:0,volMax:32,eq:[0,0,0,0,0],dsp:1,off:600,offMax:1800,fw:'—',lang:'vi',fine:-1};
+const FQ0=[80,250,1000,4000,10000];
+const fmtHz=f=>f>=1000?(Math.round(f/100)/10).toString().replace(/\.0$/,'')+' kHz':Math.round(f)+' Hz';
+const f2v=f=>Math.round(300*Math.log10(Math.max(20,Math.min(20000,f))/20)/3), v2f=v=>Math.round(20*Math.pow(10,3*v/300));
+const S={link:null,st:{},vol:0,volMax:32,eq:[0,0,0,0,0],fq:FQ0.slice(),dsp:1,off:600,offMax:1800,fw:'—',lang:'vi',fine:-1};
 
 /* ---------- ngôn ngữ ---------- */
-const EN={cTitle:'Connect to your UltraPair',s1:'Plug UltraPair into your iPod.',s2:'Hold the UltraPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “ULTRA PAIR - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the UltraPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the UltraPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
+const EN={freq:'FREQUENCY',cTitle:'Connect to your UltraPair',s1:'Plug UltraPair into your iPod.',s2:'Hold the UltraPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “ULTRA PAIR - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the UltraPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the UltraPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
 const VI={}; document.querySelectorAll('[data-t]').forEach(e=>VI[e.dataset.t]=e.textContent);
 const tr=(vi,en)=>S.lang==='en'?en:vi;
 function setLang(l){ S.lang=l; try{localStorage.setItem('up_lang',l)}catch(e){}
@@ -230,27 +234,33 @@ $('volUp').onclick=()=>{ setVol(S.vol+1); buzz(); }; $('volDn').onclick=()=>{ se
 const eqT=[null,null,null,null,null];
 function setBand(i,v,sendIt=true){ v=Math.max(-12,Math.min(12,Math.round(v*2)/2)); if(v===S.eq[i]) return v; S.eq[i]=v; drawEq(); if(sendIt){ clearTimeout(eqT[i]); eqT[i]=setTimeout(()=>send('SET eq'+(i+1)+'_g '+S.eq[i]),120); } return v; }
 (function buildKnobs(){ const box=$('knobs');
-  FQ.forEach((f,i)=>{ const d=document.createElement('div'); d.className='kb'; d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
-    d.innerHTML=`<svg class="knob" width="64" height="64" viewBox="0 0 64 64" role="slider" aria-label="${FN[i]}"><circle cx="32" cy="32" r="27" fill="none" stroke="#0F1320" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(135 32 32)"/><circle class="arc" cx="32" cy="32" r="27" fill="none" stroke="#2EE06A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(135 32 32)" style="filter:drop-shadow(0 0 4px #2EE06A)"/><circle cx="32" cy="32" r="20" fill="url(#kb)" stroke="#3A4260" stroke-width="1.5"/><line class="ptr" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span style="font-size:11px;font-weight:600;letter-spacing:1px;color:var(--sub)">${FL[i]}</span><span class="v muted" style="font-size:11px;font-variant-numeric:tabular-nums">0 dB</span>`;
+  FQ0.forEach((f,i)=>{ const d=document.createElement('div'); d.className='kb'; d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
+    d.innerHTML=`<svg class="knob" width="64" height="64" viewBox="0 0 64 64" role="slider" aria-label="${fmtHz(S.fq[i])}"><circle cx="32" cy="32" r="27" fill="none" stroke="#0F1320" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(135 32 32)"/><circle class="arc" cx="32" cy="32" r="27" fill="none" stroke="#2EE06A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(135 32 32)" style="filter:drop-shadow(0 0 4px #2EE06A)"/><circle cx="32" cy="32" r="20" fill="url(#kb)" stroke="#3A4260" stroke-width="1.5"/><line class="ptr" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><button class="fl" style="border:none;background:none;padding:2px 4px;font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--sub);white-space:nowrap">${fmtHz(S.fq[i])}</button><span class="v muted" style="font-size:11px;font-variant-numeric:tabular-nums">0 dB</span>`;
     box.appendChild(d);
     knobDrag(d.querySelector('svg'),null,(fr,live)=>fr===null?S.eq[i]:setBand(i,fr*24-12),()=>{ S.fine=S.fine===i?-1:i; drawEq(); });
+    d.querySelector('.fl').onclick=()=>{ S.fine=i; drawEq(); };
   }); })();
 function drawEq(){
   const W=336,H=110, lx=f=>W*(Math.log10(f)-1.3)/3, ly=db=>55-db*37/12;
-  const g=f=>!S.dsp?0:S.eq.reduce((a,v,i)=>{const d=Math.log2(f/FQ[i]);return a+v*Math.exp(-d*d/1.1);},0);
+  const g=f=>!S.dsp?0:S.eq.reduce((a,v,i)=>{const d=Math.log2(f/S.fq[i]);return a+v*Math.exp(-d*d/1.1);},0);
   let p=[]; for(let k=0;k<=60;k++){ const f=Math.pow(10,1.3+3*k/60); p.push(lx(f).toFixed(1)+' '+ly(Math.max(-12,Math.min(12,g(f)))).toFixed(1)); }
   const line='M'+p.join(' L');
-  $('chart').innerHTML=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+FQ.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`;
+  $('chart').innerHTML=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+S.fq.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`;
   [...$('knobs').children].forEach((d,i)=>{ const v=S.eq[i], f=(v+12)/24, a=ang(f), l=d.querySelector('.ptr');
     d.querySelector('.arc').setAttribute('stroke-dasharray',Math.round(127*f)+' 170');
     l.setAttribute('x1',(32+8*Math.cos(a)).toFixed(1)); l.setAttribute('y1',(32+8*Math.sin(a)).toFixed(1)); l.setAttribute('x2',(32+16*Math.cos(a)).toFixed(1)); l.setAttribute('y2',(32+16*Math.sin(a)).toFixed(1));
-    d.querySelector('.v').textContent=(v>0?'+':'')+v+' dB'; d.querySelector('svg').setAttribute('aria-valuetext',v+' dB'); });
+    d.querySelector('.v').textContent=(v>0?'+':'')+v+' dB'; d.querySelector('.fl').textContent=fmtHz(S.fq[i]); d.querySelector('svg').setAttribute('aria-valuetext',v+' dB'); });
   $('knobs').style.opacity=$('eqBox').style.opacity=S.dsp?1:.4;
   $('dspTg').classList.toggle('on',!!S.dsp); $('dspBtn').style.borderColor=S.dsp?'var(--g)':'var(--line)';
   $('fine').classList.toggle('hidden',S.fine<0);
-  if(S.fine>=0){ $('fineLbl').textContent=FN[S.fine]; $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
+  if(S.fine>=0){ $('fineLbl').textContent=tr('BĂNG ','BAND ')+(S.fine+1)+' · '+fmtHz(S.fq[S.fine]); $('fineHz').textContent=fmtHz(S.fq[S.fine]); $('fineFreq').value=f2v(S.fq[S.fine]); $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
 }
-$('fineRange').oninput=e=>setBand(S.fine,+e.target.value);
+let lastFine=null,lastFreq=null;
+$('fineRange').oninput=e=>{ const v=setBand(S.fine,+e.target.value); if(v!==lastFine){ lastFine=v; buzz(); } };
+const fqT=[null,null,null,null,null];
+$('fineFreq').oninput=e=>{ const i=S.fine; if(i<0) return; const v=+e.target.value; if(v!==lastFreq){ lastFreq=v; buzz(); } const f=v2f(v); if(f===S.fq[i]) return; S.fq[i]=f; drawEq(); clearTimeout(fqT[i]); fqT[i]=setTimeout(()=>{ fqT[i]=null; S.freqTry=Date.now(); send('SET eq'+(i+1)+'_f '+S.fq[i]); },150); };
+$('fineOk').onclick=()=>{ S.fine=-1; drawEq(); };
+document.addEventListener('pointerdown',e=>{ if(S.fine<0) return; if(e.target.closest('#fine')||e.target.closest('#knobs')) return; S.fine=-1; drawEq(); },true);
 $('dspBtn').onclick=()=>{ S.dsp=S.dsp?0:1; drawEq(); send('SET eq_en '+S.dsp); };
 $('eqDef').onclick=()=>{ if(!confirm(tr('Đưa EQ về mặc định (0 dB)?','Reset EQ to default (0 dB)?'))) return; S.eq=[0,0,0,0,0]; drawEq(); send('EQRESET'); setTimeout(()=>send('GET'),400); };
 $('eqSave').onclick=()=>{ send('SAVE'); S.waitSave=true; };
@@ -273,7 +283,7 @@ function renderAll(){
   $('offRange').max=Math.floor(S.offMax/60); $('offRange').value=m; $('offMaxT').textContent=Math.floor(S.offMax/60)+' '+tr('phút','min');
   drawVol(); drawEq();
 }
-let offT; $('offRange').oninput=e=>{ S.off=(+e.target.value)*60; renderAll(); clearTimeout(offT); offT=setTimeout(()=>send('SET auto_off '+S.off),300); };
+let offT,lastOff=null; $('offRange').oninput=e=>{ if(+e.target.value!==lastOff){ lastOff=+e.target.value; buzz(); } S.off=(+e.target.value)*60; renderAll(); clearTimeout(offT); offT=setTimeout(()=>send('SET auto_off '+S.off),300); };
 
 /* ---------- tab ---------- */
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
@@ -296,7 +306,7 @@ function onLine(raw){
     if(sub==='ui'||sub==='vol'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined) S.vol=+q.vol; }
     if(sub==='codec'&&q.enc==='1'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
     if(sub==='plab'&&q.auto_off!==undefined) S.off=+q.auto_off; }
-  else if(head==='P'){ const m=/^eq([1-5])_g$/.exec(k.name||''); if(m&&k.v!==undefined) S.eq[+m[1]-1]=+k.v;
+  else if(head==='P'){ const m=/^eq([1-5])_g$/.exec(k.name||''); if(m&&k.v!==undefined) S.eq[+m[1]-1]=+k.v; const mf=/^eq([1-5])_f$/.exec(k.name||''); if(mf&&k.v!==undefined&&!fqT[+mf[1]-1]) S.fq[+mf[1]-1]=+k.v;
     if(k.name==='eq_en') S.dsp=+k.v?1:0; if(k.name==='auto_off'){ S.off=+k.v; if(k.max) S.offMax=+k.max; } }
   else if(head==='EVT'){ const ev=rest.split(' ')[0], q=kv(rest.slice(ev.length+1));
     if(ev==='ENC_ON'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
@@ -306,7 +316,7 @@ function onLine(raw){
     if(ev==='PAIR'||ev==='PICK') toast(tr('Ghép: ','Pairing: ')+(q.name||q.mac||''));
     if(ev==='POWER') toast(tr('UltraPair đang tắt','UltraPair is turning off')); }
   else if(head==='OK'){ if(/^SAVE/.test(rest)){ toast(tr('Đã lưu vào UltraPair','Saved to UltraPair')); S.waitSave=false; } }
-  else if(head==='ERR'){ if(/^SAVE/.test(rest)) toast(tr('Firmware này chưa cho lưu qua BLE (cần bản mới)','This firmware cannot save over BLE yet')); else if(/denied/.test(rest)) toast(tr('Chức năng chưa mở cho app','Not available in the app')); else toast('Lỗi: '+rest); }
+  else if(head==='ERR'){ if(/^SAVE/.test(rest)) toast(tr('Firmware này chưa cho lưu qua BLE (cần bản mới)','This firmware cannot save over BLE yet')); else if(/denied/.test(rest)){ if(S.freqTry&&Date.now()-S.freqTry<2000){ S.freqTry=0; toast(tr('Chỉnh tần số cần firmware mới','Frequency needs newer firmware')); setTimeout(()=>send('GET'),300); } else toast(tr('Chức năng chưa mở cho app','Not available in the app')); } else toast('Lỗi: '+rest); }
   if(volT && head!=='EVT') {} 
   renderAll();
 }
