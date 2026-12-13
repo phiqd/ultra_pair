@@ -163,7 +163,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
       <div class="card">
         <div class="row" style="gap:12px">
           <div style="flex:1"><div class="lab">FIRMWARE</div><div id="fwTxt" style="font-size:13px;color:var(--sub);margin-top:4px">—</div></div>
-          <label class="btn sm pri" style="display:inline-block"><span data-t="update">Cập nhật</span><input id="otaFile" type="file" accept=".bin" style="display:none"></label>
+          <label id="otaLbl" class="btn sm pri" style="display:inline-block"><span data-t="update">Cập nhật</span><input id="otaFile" type="file" accept=".bin" style="display:none"></label>
         </div>
         <div id="otaBox" class="hidden" style="margin-top:14px">
           <div style="height:10px;border-radius:5px;background:#121726;overflow:hidden"><div id="otaBar" style="height:100%;width:0;background:var(--g);box-shadow:0 0 8px #2EE06A"></div></div>
@@ -268,7 +268,7 @@ function renderAll(){
   $('iIpod').textContent=ipOk?tr('Đã nhận','Connected'):tr('Chưa nhận','Not detected');
   $('sCodec').textContent=S.codec||'—'; $('sRate').textContent=S.kbps?S.kbps+' kbps':'—';
   const r=parseInt(k.rssi); $('sSig').textContent=isNaN(r)?'—':(r>-60?tr('Tốt','Good'):r>-75?tr('Khá','Fair'):tr('Yếu','Weak'));
-  $('fwTxt').textContent=S.fw; $('iDev').textContent=S.devName||'—';
+  $('fwTxt').textContent=S.fw; $('otaLbl').classList.toggle('hidden',/-1M$/.test(S.fw||'')||!!S.noOta); $('iDev').textContent=S.devName||'—';
   const m=Math.round(S.off/60); $('offTxt').textContent=S.off? m+' '+tr('phút','min') : tr('Không','Never');
   $('offRange').max=Math.floor(S.offMax/60); $('offRange').value=m; $('offMaxT').textContent=Math.floor(S.offMax/60)+' '+tr('phút','min');
   drawVol(); drawEq();
@@ -291,6 +291,7 @@ function onLine(raw){
   const sp=line.indexOf(' '), head=sp<0?line:line.slice(0,sp), rest=sp<0?'':line.slice(sp+1), k=kv(rest);
   if(head==='ST'){ S.st=k; }
   else if(head==='INFO'){ if(k.fw) S.fw=k.fw; }
+  else if(head==='ERR'&&/^OTA/.test(rest)&&/single_bank/.test(rest)){ S.noOta=true; $('otaLbl').classList.add('hidden'); }
   else if(head==='STAT'){ const sub=rest.split(' ')[0], q=kv(rest.slice(sub.length+1));
     if(sub==='ui'||sub==='vol'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined) S.vol=+q.vol; }
     if(sub==='codec'&&q.enc==='1'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
