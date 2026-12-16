@@ -423,7 +423,7 @@ $('btnBle').onclick=async()=>{
   if(!code){ toast('Nhập mã ENG trước'); return; }
   try{ localStorage.setItem('txt_eng',code); }catch(e){}
   try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'ULTRA PAIR'}],optionalServices:[BLE_SVC]});
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'iPair'},{namePrefix:'ULTRA PAIR'}],optionalServices:[BLE_SVC]});
     dev.addEventListener('gattserverdisconnected',()=>{ if(S.ble===dev){ bleCleanup(); toast('BLE đã ngắt'); addLog('BLE đã ngắt','err'); } });
     const srv=await dev.gatt.connect();
     const svc=await srv.getPrimaryService(BLE_SVC);
