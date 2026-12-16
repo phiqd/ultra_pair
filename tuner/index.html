@@ -201,6 +201,23 @@ input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);borde
   </section>
 
   <section class="card">
+    <h2>Xung CPU <span class="sp"></span><button id="btnClkRead">Đọc</button></h2>
+    <div class="row" style="gap:18px;align-items:flex-end">
+      <div><div class="muted" style="font-size:12px">Đang chạy</div><div id="clkCur" style="font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">—</div></div>
+      <div><div class="muted" style="font-size:12px">Khi khởi động</div><div id="clkBoot" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">—</div></div>
+      <div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Tải DSP âm thanh (không gồm SBC, BT) <span id="cpuDspV">—</span></div><div style="height:10px;border-radius:6px;background:var(--chip);overflow:hidden;margin-top:6px"><div id="cpuDspBar" style="height:100%;width:0;background:var(--accent);transition:width .3s"></div></div></div>
+    </div>
+    <svg id="clkHist" width="100%" height="70" viewBox="0 0 300 70" preserveAspectRatio="none" style="margin-top:10px;border-radius:8px;background:var(--chip)" role="img" aria-label="Lịch sử xung và mất gói"></svg>
+    <div class="muted" style="font-size:12px;margin-top:4px">Đường xanh: xung (MHz). Vạch đỏ: có mất gói (drop/ovf tăng) trong lần đo đó. Cần bật đồng hồ đo.</div>
+    <div id="clkList" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnClkTry">Thử mức đã chọn</button>
+      <button id="btnClkSave" class="primary">Lưu làm mức khởi động</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">"Thử" chỉ đổi lúc đang chạy, tắt máy là mất. Nếu trong 10 giây bị mất gói nhiều, chip tự trả về 192 MHz. "Lưu" đổi ngay và giữ cho các lần khởi động sau. Nếu mức đó gây treo thì lần sau chip tự quay về 192. Chỉ có ở bản firmware test.</p>
+  </section>
+
+  <section class="card">
     <h2>Cập nhật firmware qua BLE (OTA)</h2>
     <p class="muted" style="margin:4px 0 8px;font-size:13px">Chỉ chạy khi đang kết nối BLE. Chọn file <b>db_update_data.bin</b> (trong <code>cpu\br28\tools\download\soundbox</code> sau khi build). Trong lúc nạp chip sẽ ngắt loa; xong chip tự khởi động lại.</p>
     <div class="row">
@@ -277,12 +294,13 @@ function onLine(raw){
   if(pre!=='M') addLog(line, pre==='ERR'?'err':'evt');
   switch(pre){
     case 'P': onParam(parseKV(rest)); break;
+    case 'STAT': if(/^clk\b/.test(rest)){ const k=parseKV(rest); if(k.cur) CLK.cur=+k.cur; if(k.boot) CLK.boot=+k.boot; if(k.cpu_dsp!==undefined) pushDsp(+k.cpu_dsp); drawClk(); } break;
     case 'ST': onState(parseKV(rest)); break;
     case 'M': onMeter(parseKV(rest)); break;
     case 'DEV': onDev(parseKV(rest)); break;
     case 'INFO': { const k=parseKV(rest); $('fwPill').textContent=`fw ${k.fw||'?'} · proto ${k.proto||'?'}${k.final==='1'?' · FINAL':''}`; break; }
     case 'EVT': onEvt(rest); break;
-    case 'OK': case 'ERR': onReply(pre, rest); break;
+    case 'OK': case 'ERR': if(/^CLK\b/.test(rest)) onClk(pre,parseKV(rest)); onReply(pre, rest); break;
   }
 }
 function onEvt(rest){
@@ -291,6 +309,12 @@ function onEvt(rest){
   if(name==='ENC_ON'){ $('kvEnc').textContent=`SBC ${k.fs?(k.fs/1000)+'k':''} ${k.mode||''} bp=${k.bitpool||'?'} ${k.kbps?k.kbps+' kbps':''}`; }
   if(name==='SEARCH'){ S.devs.clear(); renderDevs(); }
   if(name==='PICK'){ toast('Chọn loa '+(k.name||k.mac)); }
+  if(name==='CLK'){ const sub=rest.split(/\s+/)[1]||'';
+    if(k.cur) CLK.cur=+k.cur; if(k.boot) CLK.boot=+k.boot;
+    if(sub==='FALLBACK') toast(`Xung tự trả về ${k.cur||192} MHz (từ ${k.from||'?'} MHz, lý do ${({drop:'mất gói',ovf:'tràn bộ đệm',boot:'lần trước không ổn định'})[k.reason]||k.reason||'?'})`);
+    else if(sub==='OK') toast(`${k.cur} MHz: phát 10 giây ổn (drop=${k.drop??0}, ovf=${k.ovf??0})`);
+    else if(sub==='STABLE') toast(`${k.cur} MHz: chạy ổn đủ 60 giây`);
+    drawClk(); }
 }
 
 /* ---------- command queue ---------- */
@@ -540,6 +564,7 @@ const EDGES=[['IDLE','PAGING'],['PAGING','ACL'],['ACL','A2DP'],['A2DP','STREAM']
   }
 })();
 function onState(k){
+  if(k.clk!==undefined){ CLK.cur=+k.clk; drawClk(); }
   S.st=k.state?Object.assign({},k):Object.assign({},S.st,k);
   const st=S.st; let id=st.state||'IDLE';
   if(id==='A2DP' && st.enc==='1') id='STREAM';
@@ -569,6 +594,7 @@ function onMeter(k){
   $('vGr').textContent=isFinite(gr)?(gr>0.05?'-'+gr.toFixed(1):'0.0')+' dB':'—';
   $('sGate').textContent = k.gate==='1'?'mở':'đóng';
   $('sBp').textContent=k.bp??'—'; if(k.bt_vol!==undefined) setBtv(k.bt_vol); $('sKbps').textContent=k.kbps??'—';
+  clkMeter(k);
   for(const [id,key] of [['sClip','clip'],['sDrop','drop'],['sOvf','ovf']]){
     const v=+k[key]||0; const el=$(id); el.textContent=v; el.classList.toggle('bad',v>0);
   }
@@ -583,13 +609,33 @@ $('btnMeter').onclick=async()=>{
   await send(S.meterOn?'METER 200':'METER OFF');
 };
 
+/* ---------- xung CPU ---------- */
+const CLK={cur:null,boot:null,list:[64,96,128,160,192],sel:null,hist:[],lastDrop:null,dsp:null,dspH:[]};
+function onClk(kind,k){ if(k.list) CLK.list=k.list.split(',').map(Number).filter(Boolean); if(kind==='OK'){ if(k.cur) CLK.cur=+k.cur; if(k.boot) CLK.boot=+k.boot; } else if(k.reason==='final') toast('Bản firmware final không cho chỉnh xung'); else toast('Mức xung không hợp lệ. Cho phép: '+CLK.list.join(', ')); drawClk(); }
+function pushDsp(v){ if(!(v>=0)) return; CLK.dspH.push(v); if(CLK.dspH.length>5) CLK.dspH.shift(); CLK.dsp=+(CLK.dspH.reduce((a,b)=>a+b,0)/CLK.dspH.length).toFixed(1); }
+function clkMeter(k){ if(k.clk===undefined&&k.cpu_dsp===undefined) return; if(k.clk!==undefined) CLK.cur=+k.clk; if(k.cpu_dsp!==undefined) pushDsp(+k.cpu_dsp);
+  const lost=(+k.drop||0)+(+k.ovf||0); const bad=CLK.lastDrop!==null&&lost>CLK.lastDrop; CLK.lastDrop=lost;
+  CLK.hist.push({c:CLK.cur||0,bad}); if(CLK.hist.length>150) CLK.hist.shift(); drawClk(); }
+function drawClk(){ $('clkCur').textContent=CLK.cur?CLK.cur+' MHz':'—'; $('clkBoot').textContent=CLK.boot?CLK.boot+' MHz':'—';
+  $('cpuDspV').textContent=CLK.dsp!==null?CLK.dsp+'%':'(firmware chưa báo)'; $('cpuDspBar').style.width=(CLK.dsp||0)+'%'; $('cpuDspBar').style.background=CLK.dsp>80?'var(--bad,#e5484d)':'var(--accent)';
+  if(CLK.sel===null) CLK.sel=CLK.cur;
+  $('clkList').innerHTML=CLK.list.map(m=>`<button data-m="${m}" class="${m===CLK.sel?'primary':''}">${m} MHz${m===CLK.cur?' •':''}</button>`).join('');
+  $('clkList').querySelectorAll('button').forEach(b=>b.onclick=()=>{ CLK.sel=+b.dataset.m; drawClk(); });
+  const H=CLK.hist, n=H.length; if(!n){ $('clkHist').innerHTML=''; return; }
+  const x=i=>i*300/149, y=c=>66-(c/200)*60;
+  $('clkHist').innerHTML=H.map((h,i)=>h.bad?`<rect x="${x(i)-1}" y="0" width="2" height="70" fill="#e5484d" opacity=".8"/>`:'').join('')+`<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${H.map((h,i)=>x(i).toFixed(1)+','+y(h.c).toFixed(1)).join(' ')}"/>`+[64,128,192].map(c=>`<text x="296" y="${y(c)+4}" font-size="9" text-anchor="end" fill="currentColor" opacity=".5">${c}</text>`).join(''); }
+$('btnClkRead').onclick=()=>send('CLK');
+$('btnClkTry').onclick=async()=>{ if(!CLK.sel) return; await send('CLK '+CLK.sel); };
+$('btnClkSave').onclick=async()=>{ if(!CLK.sel) return; if(!confirm(`Đặt ${CLK.sel} MHz ngay và lưu làm xung khi khởi động?`)) return; if(await send('SET clk_mhz '+CLK.sel)){ await send('SAVE'); CLK.boot=CLK.sel; drawClk(); toast('Đã đặt và lưu '+CLK.sel+' MHz'); } };
+drawClk();
+
 /* ---------- params ---------- */
 const LABELS={
   adc_gain:'Gain ADC', preamp_db:'Preamp', dsp_en:'Bật DSP', eq_en:'Bật EQ', gate_en:'Noise gate', gate_auto:'Gate tự động', gate_db:'Ngưỡng gate',
   limiter_en:'Limiter', limiter_db:'Ngưỡng limiter', out_db:'Âm lượng ra', avrcp_full:'AVRCP full gain', sbc_bitpool:'SBC bitpool', linein_on_enc:'Mở line-in khi ENC ON',
   page_ms:'Thời gian gọi loa', wait_in_ms:'Chờ loa gọi vào', page_scan_en:'Cho loa gọi vào', a2dp_req:'Tự xin A2DP', a2dp_req_ms:'Xin A2DP sau', a2dp_drop_ms:'Ngắt nếu thiếu A2DP sau',
   in_drop_ms:'Loa gọi vào thiếu A2DP: ngắt sau', stream_kick:'Tự START lại luồng', search_after_ms:'Tự quét lại sau', inq_len:'Độ dài quét (x1.28 s)', min_rssi:'Sóng tối thiểu',
-  keep_spp:'Giữ kết nối khi đóng A2DP', sniff_exit:'Thoát sniff khi nối', sniff_remote:'Cho loa bật sniff', super_ms:'Supervision timeout'
+  keep_spp:'Giữ kết nối khi đóng A2DP', clk_mhz:'Xung khi khởi động', ld_en:'Loudness', ld_db:'Mức loudness', auto_off:'Tự tắt (giây)', sniff_exit:'Thoát sniff khi nối', sniff_remote:'Cho loa bật sniff', super_ms:'Supervision timeout'
 };
 function onParam(k){
   if(!k.name) return;
@@ -811,7 +857,7 @@ const Demo=(()=>{
     ['a2dp_req',0,1,1,1,'bool','conn','live'],['a2dp_req_ms',0,20000,100,2000,'ms','conn','live'],['a2dp_drop_ms',1000,30000,100,5000,'ms','conn','live'],
     ['in_drop_ms',300,10000,100,900,'ms','conn','live'],['stream_kick',0,1,1,1,'bool','conn','live'],['search_after_ms',0,120000,1000,10000,'ms','conn','live'],
     ['inq_len',1,48,1,8,'x1.28s','conn','live'],['min_rssi',-100,-30,1,-90,'dBm','conn','live'],['keep_spp',0,1,1,1,'bool','conn','reboot'],
-    ['sniff_exit',0,1,1,1,'bool','conn','live'],['sniff_remote',0,1,1,1,'bool','conn','reboot'],['super_ms',2000,20000,100,8000,'ms','conn','reboot'],
+    ['sniff_exit',0,1,1,1,'bool','conn','live'],['clk_mhz',64,192,32,192,'MHz','sys','reboot'],['sniff_remote',0,1,1,1,'bool','conn','reboot'],['super_ms',2000,20000,100,8000,'ms','conn','reboot'],
   ];
   const vals=new Map(P.map(p=>[p[0],p[4]]));
   let timers=[], meter=0, t0=0;
@@ -823,6 +869,7 @@ const Demo=(()=>{
       else if(V==='GET'){ P.forEach(p=>out(`P name=${p[0]} v=${vals.get(p[0])}`)); out('OK GET n='+P.length); }
       else if(V==='DEFAULT'){ P.forEach(p=>vals.set(p[0],p[4])); out('OK DEFAULT'); }
       else if(V==='SAVE'){ out('OK SAVE'); }
+      else if(V==='CLK'){ if(!a[0]) out(`OK CLK cur=${Demo.clk} boot=${vals.get('clk_mhz')??192} list=64,96,128,160,192`); else if([64,96,128,160,192].includes(+a[0])){ Demo.clk=+a[0]; out('OK CLK cur='+Demo.clk); if(Demo.clk<=64) setTimeout(()=>{ Demo.clk=192; onLine('EVT CLK FALLBACK cur=192 from=64 reason=drop'); },3000); } else out('ERR CLK list=64,96,128,160,192'); }
       else if(V==='METER'){ meter = a[0]==='OFF'?0:(+a[0]||200); out('OK METER ms='+meter); }
       else if(V==='STATUS'){ out('STAT conn state=A2DP'); out('ST state=A2DP mac=4F:9A:D7:92:EF:AC name="Xiaomi Sound Outdoor" rssi=-58 a2dp=1 enc=1 linein=1'); out('OK STATUS'); }
       else if(V==='SCAN'){ out('EVT SEARCH len=8 ms=10240 only='+(a[0]?1:0)); out('ST state=SEARCH mac=- rssi=na a2dp=0 enc=0 linein=0');
@@ -845,9 +892,9 @@ const Demo=(()=>{
     if(!meter) return; const t=(performance.now()-t0)/1000;
     const base=-18+6*Math.sin(t*0.7)+3*Math.sin(t*2.3); const pk=base+4*Math.random(); const rms=base-8+Math.random();
     const pre=(vals.get('preamp_db')||0), lim=vals.get('limiter_db'); let out=pk+pre+(vals.get('out_db')||0); let gr=0; if(vals.get('limiter_en')&&out>lim){gr=out-lim; out=lim;}
-    onLine(`M pk=${pk.toFixed(1)} rms=${rms.toFixed(1)} out=${out.toFixed(1)} gr=${gr.toFixed(1)} gate=1 clip=0 drop=0 ovf=0 bp=53 kbps=328 fill=-1`);
+    onLine(`M pk=${pk.toFixed(1)} rms=${rms.toFixed(1)} out=${out.toFixed(1)} gr=${gr.toFixed(1)} gate=1 clip=0 drop=${Demo.clk<=64?Math.floor(performance.now()/400):0} ovf=0 bp=53 kbps=328 fill=-1 clk=${Demo.clk} cpu_dsp=${(900/Demo.clk+Math.random()).toFixed(1)}`);
   }
-  return {
+  return { clk:192,
     start(){ t0=performance.now(); timers.push(setInterval(tick,200)); onLine('EVT BOOT fw=demo proto=1 final=0'); },
     stop(){ timers.forEach(clearInterval); timers=[]; meter=0; },
     rx
