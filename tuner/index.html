@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UltraPair TX Tuner</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#1b1e24; --muted:#6a7280; --line:#e2e5ea;
+  --accent:#2f6fed; --ok:#1f9d55; --warn:#d98a00; --bad:#d64545; --idle:#9aa3ae;
+  --meter-bg:#eef0f3; --chip:#eef3ff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121418; --panel:#1b1e24; --ink:#e7eaf0; --muted:#98a1ad; --line:#2a2f37;
+    --accent:#6e9bff; --ok:#3ccf7d; --warn:#ffb340; --bad:#ff6b6b; --idle:#5c6470;
+    --meter-bg:#252a32; --chip:#22304d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121418; --panel:#1b1e24; --ink:#e7eaf0; --muted:#98a1ad; --line:#2a2f37;
+  --accent:#6e9bff; --ok:#3ccf7d; --warn:#ffb340; --bad:#ff6b6b; --idle:#5c6470;
+  --meter-bg:#252a32; --chip:#22304d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0 12px 0 0}
+.pill{padding:3px 10px;border-radius:999px;background:var(--chip);font-size:12px;color:var(--muted)}
+.pill.on{color:var(--ok)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--muted)}
+/* state machine */
+#sm{width:100%;height:auto;display:block}
+#sm .node rect{fill:var(--meter-bg);stroke:var(--line);stroke-width:1.5;transition:all .25s}
+#sm .node text{fill:var(--muted);font-size:12px;font-weight:600;transition:fill .25s}
+#sm .node.active rect{fill:var(--accent);stroke:var(--accent)}
+#sm .node.active text{fill:#fff}
+#sm .node.active.streaming rect{fill:var(--ok);stroke:var(--ok)}
+#sm .edge{stroke:var(--line);stroke-width:2;fill:none;marker-end:url(#arr)}
+#sm .pulse{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+#sm .node.active .pulse{animation:pulse 1.4s ease-out infinite}
+#sm .node.active.streaming .pulse{stroke:var(--ok)}
+@keyframes pulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+#sm .pulse{transform-box:fill-box;transform-origin:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin-top:8px}
+.kv b{font-weight:600}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.flag{padding:2px 8px;border-radius:6px;background:var(--meter-bg);font-size:12px;color:var(--muted)}
+.flag.on{background:var(--ok);color:#fff}
+/* meters */
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.meter{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mbar{position:relative;width:28px;height:170px;background:var(--meter-bg);border-radius:6px;overflow:hidden}
+.mfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--ok) 0%,var(--ok) 70%,var(--warn) 85%,var(--bad) 100%);background-size:100% 170px;background-position:bottom;transition:height .08s linear}
+.mfill.gr{top:0;bottom:auto;background:var(--warn)}
+.mpeak{position:absolute;left:0;right:0;height:2px;background:var(--ink);transition:bottom .1s}
+.mlabel{font-size:12px;color:var(--muted)}
+.mval{font-variant-numeric:tabular-nums;font-size:12px}
+.mstats{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-top:10px}
+.mstats span b{font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}
+/* params */
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tab{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:transparent}
+.tab.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.param{display:grid;grid-template-columns:230px 1fr 90px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.param:last-child{border-bottom:0}
+.param label{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.param .ap{font-size:10px;color:var(--warn);margin-left:4px}
+.param input[type=range]{width:100%}
+.param input[type=number]{width:100%;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.param.pending label{color:var(--accent)}
+.toggle{position:relative;display:inline-block;flex:none;width:38px;height:20px}
+.toggle input{opacity:0;width:0;height:0}
+.toggle span{position:absolute;inset:0;background:var(--idle);border-radius:999px;transition:.2s;cursor:pointer}
+.toggle span:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked+span{background:var(--ok)}
+.toggle input:checked+span:before{transform:translateX(18px)}
+#eqcv{width:100%;height:180px;display:block;background:var(--meter-bg);border-radius:8px;margin-bottom:10px;cursor:crosshair}
+.eqgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.eqband{border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px}
+.eqband h4{margin:0 0 4px;font-size:12px;display:flex;align-items:center;gap:6px}
+.eqband .dot{width:10px;height:10px;border-radius:50%}
+.eqband label{display:block;color:var(--muted);margin-top:4px}
+.eqband input{width:100%}
+@media (max-width:600px){.eqgrid{grid-template-columns:repeat(2,1fr)}.param{grid-template-columns:110px 1fr 70px}}
+/* devices */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+.rssi{display:inline-flex;gap:2px;align-items:flex-end;height:14px;vertical-align:middle;margin-right:6px}
+.rssi i{width:4px;background:var(--line);border-radius:1px}
+.rssi i.on{background:var(--ok)}
+/* log */
+#log{height:240px;overflow:auto;background:var(--meter-bg);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#log .tx{color:var(--accent)}
+#log .err{color:var(--bad)}
+#log .evt{color:var(--ink)}
+#log .m{color:var(--muted)}
+.full{grid-column:1/-1}
+input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.show{opacity:.92}
+.warnbox{background:var(--chip);border-radius:8px;padding:10px;font-size:13px;margin:0 16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>UltraPair TX Tuner</h1>
+  <span id="connPill" class="pill">Chưa kết nối</span>
+  <span id="fwPill" class="pill">fw —</span>
+  <span class="sp" style="flex:1"></span>
+  <button id="btnConnect" class="primary">Kết nối cổng UART</button>
+  <input id="engCode" type="text" size="6" title="Mã mở chế độ kỹ sư qua BLE (TX_ENG_CODE trong tx.h)" placeholder="mã ENG">
+  <button id="btnBle" class="primary">Kết nối BLE</button>
+  <button id="btnDemo">Chạy thử (demo)</button>
+  <button id="btnTheme" title="Đổi giao diện sáng/tối">◐</button>
+</header>
+<div id="noSerial" class="warnbox" style="display:none;margin-top:12px">Trình duyệt này không hỗ trợ Web Serial (cổng UART). Vẫn dùng được nút "Kết nối BLE" nếu trình duyệt hỗ trợ Web Bluetooth (Chrome/Edge máy tính, Chrome Android).</div>
+
+<main>
+  <section class="card">
+    <h2>Trạng thái kết nối <span class="sp"></span><span id="stMac" class="muted"></span></h2>
+    <svg id="sm" viewBox="0 0 620 210" aria-label="Sơ đồ trạng thái">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--line)"/></marker></defs>
+    </svg>
+    <div class="kv">
+      <span class="muted">Loa</span><b id="kvName">—</b>
+      <span class="muted">Sóng</span><b id="kvRssi">—</b>
+      <span class="muted">Mã hoá</span><b id="kvEnc">—</b>
+    </div>
+    <div class="flags"><span id="fA2dp" class="flag">A2DP</span><span id="fEnc" class="flag">ENC</span><span id="fLin" class="flag">LINE-IN</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Mức tín hiệu <span class="sp"></span>
+      <button id="btnMeter">Bật đồng hồ</button>
+    </h2>
+    <div class="meters">
+      <div class="meter"><div class="mbar"><div id="mPk" class="mfill" style="height:0"></div><div id="mPkHold" class="mpeak" style="bottom:0"></div></div><div class="mlabel">Peak vào</div><div id="vPk" class="mval">—</div></div>
+      <div class="meter"><div class="mbar"><div id="mRms" class="mfill" style="height:0"></div></div><div class="mlabel">RMS vào</div><div id="vRms" class="mval">—</div></div>
+      <div class="meter"><div class="mbar"><div id="mOut" class="mfill" style="height:0"></div></div><div class="mlabel">Sau DSP</div><div id="vOut" class="mval">—</div></div>
+      <div class="meter"><div class="mbar"><div id="mGr" class="mfill gr" style="height:0"></div></div><div class="mlabel">Limiter</div><div id="vGr" class="mval">—</div></div>
+    </div>
+    <div class="mstats">
+      <span>Gate: <b id="sGate">—</b></span>
+      <span>Bitpool: <b id="sBp">—</b></span>
+      <span>kbps: <b id="sKbps">—</b></span>
+      <span>BT vol: <b id="sBtv">—</b></span>
+      <span>Clip: <b id="sClip">0</b></span>
+      <span>Drop: <b id="sDrop">0</b></span>
+      <span>Ovf: <b id="sOvf">0</b></span>
+    </div>
+  </section>
+
+  <section class="card full">
+    <h2>Tham số <span class="sp"></span>
+      <button id="btnReload">Đọc lại</button>
+      <button id="btnDefault">Về mặc định</button>
+      <button id="btnSave" class="primary">Lưu vào chip</button>
+      <button id="btnExport">Xuất cho FW final</button>
+    </h2>
+    <div class="tabs">
+      <button class="tab sel" data-grp="audio">Âm thanh</button>
+      <button class="tab" data-grp="eq">EQ</button>
+      <button class="tab" data-grp="conn">Kết nối</button>
+    </div>
+    <div id="pAudio" class="pgrp"></div>
+    <div id="pEq" class="pgrp" style="display:none">
+      <canvas id="eqcv"></canvas>
+      <div class="row" style="margin-bottom:8px"><span class="muted">Bật EQ</span><span id="eqEnSlot"></span><span class="muted" style="margin-left:auto">Kéo chấm trên đồ thị để chỉnh tần số và mức</span></div>
+      <div id="eqBands" class="eqgrid"></div>
+    </div>
+    <div id="pConn" class="pgrp" style="display:none"></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Chỉnh là có hiệu lực ngay. Tham số đánh dấu <span style="color:var(--warn)">reboot</span> cần khởi động lại chip, <span style="color:var(--warn)">reopen</span> sẽ ngắt tiếng chốc lát. Nhấn "Lưu vào chip" để giữ sau khi tắt nguồn.</p>
+  </section>
+
+  <section class="card">
+    <h2>Loa xung quanh <span class="sp"></span>
+      <button id="btnScanOnly">Quét</button>
+      <button id="btnScan">Ghép loa mạnh nhất</button>
+    </h2>
+    <table><thead><tr><th>Tên</th><th>Sóng</th><th>MAC</th><th></th></tr></thead><tbody id="devs"><tr><td colspan="4" class="muted">Chưa quét</td></tr></tbody></table>
+    <div class="row" style="margin-top:10px">
+      <button id="btnDisc">Ngắt</button>
+      <button id="btnForget" class="danger">Quên loa</button>
+      <button id="btnStatus">STATUS</button>
+      <button id="btnReboot" class="danger">Khởi động lại chip</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Cập nhật firmware qua BLE (OTA)</h2>
+    <p class="muted" style="margin:4px 0 8px;font-size:13px">Chỉ chạy khi đang kết nối BLE. Chọn file <b>db_update_data.bin</b> (trong <code>cpu\br28\tools\download\soundbox</code> sau khi build). Trong lúc nạp chip sẽ ngắt loa; xong chip tự khởi động lại.</p>
+    <div class="row">
+      <input id="otaFile" type="file" accept=".bin">
+      <button id="btnOta" class="primary" disabled>Nạp firmware</button>
+      <button id="btnOtaStop" disabled>Hủy</button>
+    </div>
+    <div style="margin-top:10px;height:10px;border-radius:6px;background:var(--chip);overflow:hidden"><div id="otaBar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
+    <div id="otaMsg" class="muted" style="margin-top:6px;font-size:13px">Chưa nạp</div>
+  </section>
+
+  <section class="card">
+    <h2>Log <span class="sp"></span>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="logAll"> hiện cả log SDK</label>
+      <button id="btnLogSave">Lưu log</button>
+      <button id="btnLogClr">Xoá</button>
+    </h2>
+    <div id="log"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="cmd" type="text" placeholder="Gõ lệnh, ví dụ: SET eq1_g 6" style="flex:1">
+      <button id="btnSend">Gửi</button>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+/* ---------- state ---------- */
+const S = {
+  port:null, writer:null, reader:null, demo:false,
+  ble:null, bleRx:null, bleBuf:'', bleQ:[], bleBusy:false, blePing:null,
+  params:new Map(),   // name -> {name,v,min,max,step,def,unit,grp,apply}
+  order:[],
+  queue:[], busy:null, busyTimer:null,
+  meterOn:false, logLines:[], fullLog:[],
+  st:{state:'IDLE'}, devs:new Map(), pkHold:-90, pkHoldT:0,
+};
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- theme ---------- */
+$('btnTheme').onclick=()=>{
+  const r=document.documentElement, cur=r.getAttribute('data-theme');
+  const dark = cur ? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.setAttribute('data-theme', dark?'light':'dark');
+  try{localStorage.setItem('txt_theme', dark?'light':'dark')}catch(e){}
+  drawEq();
+};
+try{const t=localStorage.getItem('txt_theme'); if(t) document.documentElement.setAttribute('data-theme',t);}catch(e){}
+
+/* ---------- parse ---------- */
+function parseKV(s){
+  const out={}; const re=/(\w+)=("([^"]*)"|\S+)/g; let m;
+  while((m=re.exec(s))) out[m[1]] = m[3]!==undefined ? m[3] : m[2];
+  return out;
+}
+const PREFIX=/^(EVT|ST|M|DEV|P|INFO|HELP|STAT|OK|ERR)\b/;
+
+function onLine(raw){
+  let line=raw.replace(/\x1b\[[0-9;]*m/g,'').replace(/[\r\x00]/g,'').trim();
+  // bo dau thoi gian cua log SDK, vd "[00:01:53.779]EVT ..." va ky tu rac truoc prefix
+  line=line.replace(/^(\[[0-9:.]+\]\s*)+/,'');
+  const pm=line.match(/(?:^|[^A-Za-z])((?:EVT|ST|M|DEV|P|INFO|HELP|STAT|OK|ERR) )/);
+  if(pm && pm.index>0 && pm.index<8) line=line.slice(pm.index+(pm[0].length-pm[1].length));
+  if(!line) return;
+  if(OTA.onLine(line)) { S.fullLog.push(line); return; }
+  S.fullLog.push(line); if(S.fullLog.length>20000) S.fullLog.splice(0,5000);
+  const m=line.match(PREFIX);
+  if(!m){ if($('logAll').checked) addLog(line,'m'); return; }
+  const pre=m[1], rest=line.slice(pre.length).trim();
+  if(pre!=='M') addLog(line, pre==='ERR'?'err':'evt');
+  switch(pre){
+    case 'P': onParam(parseKV(rest)); break;
+    case 'ST': onState(parseKV(rest)); break;
+    case 'M': onMeter(parseKV(rest)); break;
+    case 'DEV': onDev(parseKV(rest)); break;
+    case 'INFO': { const k=parseKV(rest); $('fwPill').textContent=`fw ${k.fw||'?'} · proto ${k.proto||'?'}${k.final==='1'?' · FINAL':''}`; break; }
+    case 'EVT': onEvt(rest); break;
+    case 'OK': case 'ERR': onReply(pre, rest); break;
+  }
+}
+function onEvt(rest){
+  const name=rest.split(/\s/)[0]; const k=parseKV(rest);
+  if(name==='BOOT'){ toast('Chip vừa khởi động lại'); setTimeout(()=>{ init(); },300); }
+  if(name==='ENC_ON'){ $('kvEnc').textContent=`SBC ${k.fs?(k.fs/1000)+'k':''} ${k.mode||''} bp=${k.bitpool||'?'} ${k.kbps?k.kbps+' kbps':''}`; }
+  if(name==='SEARCH'){ S.devs.clear(); renderDevs(); }
+  if(name==='PICK'){ toast('Chọn loa '+(k.name||k.mac)); }
+}
+
+/* ---------- command queue ---------- */
+function send(cmd, {silent=false}={}){
+  return new Promise(res=>{ S.queue.push({cmd,res,silent}); pump(); });
+}
+function pump(){
+  if(S.busy || !S.queue.length) return;
+  const it=S.queue.shift(); S.busy=it;
+  addLog('> '+it.cmd,'tx');
+  rawWrite(it.cmd+'\n');
+  S.busyTimer=setTimeout(()=>{ addLog('(hết thời gian chờ: '+it.cmd+')','err'); const b=S.busy; S.busy=null; b.res(false); pump(); }, it.cmd.startsWith('SCAN')?30000:(S.ble?8000:2500));
+}
+function onReply(kind, rest){
+  if(!S.busy) return;
+  const verb=rest.split(/\s/)[0].toUpperCase();
+  const want=S.busy.cmd.split(/\s/)[0].toUpperCase();
+  if(verb!==want) return;
+  clearTimeout(S.busyTimer); const b=S.busy; S.busy=null;
+  if(kind==='ERR' && !b.silent) toast('Lỗi: '+rest);
+  b.res(kind==='OK'); pump();
+}
+async function rawWrite(s){
+  if(S.demo){ Demo.rx(s); return; }
+  if(S.ble){ S.bleQ.push(enc.encode(s)); blePump(); return; }
+  if(!S.writer) return;
+  try{ await S.writer.write(enc.encode(s)); }catch(e){ addLog('Lỗi ghi: '+e.message,'err'); }
+}
+
+/* ---------- serial ---------- */
+if(!('serial' in navigator)) $('noSerial').style.display='block';
+$('btnConnect').onclick=async()=>{
+  if(S.port||S.demo||S.ble){ await disconnect(); return; }
+  if(!('serial' in navigator)){ toast('Cần Chrome hoặc Edge'); return; }
+  try{
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    S.port=port; S.writer=port.writable.getWriter();
+    setConnUI(true,'UART 115200');
+    readLoop();
+    await init();
+  }catch(e){ toast('Không mở được cổng: '+e.message); }
+};
+async function readLoop(){
+  const dec=new TextDecoder(); let buf='';
+  while(S.port && S.port.readable){
+    S.reader=S.port.readable.getReader();
+    try{
+      for(;;){ const {value,done}=await S.reader.read(); if(done) break;
+        buf+=dec.decode(value,{stream:true}); let i;
+        while((i=buf.search(/[\r\n]/))>=0){ const l=buf.slice(0,i); buf=buf.slice(i+1); onLine(l); }
+        if(buf.length>4096) buf='';
+      }
+    }catch(e){ addLog('Lỗi đọc: '+e.message,'err'); break; }
+    finally{ try{S.reader.releaseLock()}catch(e){} }
+  }
+}
+async function disconnect(){
+  if(S.demo){ Demo.stop(); S.demo=false; }
+  if(S.ble){ const d=S.ble; bleCleanup(); try{ d.gatt.disconnect(); }catch(e){} }
+  try{ if(S.reader) await S.reader.cancel(); }catch(e){}
+  try{ if(S.writer){ S.writer.releaseLock(); } }catch(e){}
+  try{ if(S.port) await S.port.close(); }catch(e){}
+  S.port=null; S.writer=null; S.reader=null; S.queue=[]; S.busy=null;
+  setConnUI(false);
+}
+function setConnUI(on,label){
+  $('connPill').textContent= on? ('Đã kết nối · '+label) : 'Chưa kết nối';
+  $('connPill').classList.toggle('on',on);
+  $('btnConnect').textContent= on? 'Ngắt' : 'Kết nối cổng UART';
+  $('btnDemo').disabled=on; $('btnBle').disabled=on; $('engCode').disabled=on;
+  if(typeof OTA!=='undefined') OTA.ui();
+}
+/* ---------- BLE (Nordic UART, chế độ kỹ sư) ---------- */
+const BLE_SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', BLE_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e', BLE_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+try{ $('engCode').value=localStorage.getItem('txt_eng')||''; }catch(e){ $('engCode').value=''; }
+async function blePump(){
+  if(S.bleBusy) return; S.bleBusy=true;
+  try{
+    while(S.bleQ.length && S.bleRx){
+      const d=S.bleQ.shift();
+      for(let i=0;i<d.length;i+=20){
+        const c=d.slice(i,i+20);
+        if(S.bleRx.writeValueWithoutResponse) await S.bleRx.writeValueWithoutResponse(c); else await S.bleRx.writeValue(c);
+      }
+      await new Promise(r=>setTimeout(r,20));
+    }
+  }catch(e){ addLog('Lỗi ghi BLE: '+e.message,'err'); }
+  S.bleBusy=false;
+}
+function bleNotify(ev){
+  S.bleBuf+=new TextDecoder().decode(ev.target.value);
+  let i; while((i=S.bleBuf.search(/[\r\n]/))>=0){ const l=S.bleBuf.slice(0,i); S.bleBuf=S.bleBuf.slice(i+1); onLine(l); }
+  if(S.bleBuf.length>4096) S.bleBuf='';
+}
+function bleCleanup(){
+  clearInterval(S.blePing); S.blePing=null;
+  if(typeof OTA!=='undefined' && OTA.run){ OTA.stop=true; OTA.abortLine='BLE bị ngắt'; }
+  S.ble=null; S.bleRx=null; S.bleBuf=''; S.bleQ=[]; S.queue=[]; S.busy=null; clearTimeout(S.busyTimer);
+  setConnUI(false);
+}
+$('btnBle').onclick=async()=>{
+  if(S.port||S.demo||S.ble){ await disconnect(); return; }
+  if(!navigator.bluetooth){ toast('Trình duyệt này không hỗ trợ Web Bluetooth (dùng Chrome/Edge)'); return; }
+  const code=$('engCode').value.trim();
+  if(!code){ toast('Nhập mã ENG trước'); return; }
+  try{ localStorage.setItem('txt_eng',code); }catch(e){}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'ULTRA PAIR'}],optionalServices:[BLE_SVC]});
+    dev.addEventListener('gattserverdisconnected',()=>{ if(S.ble===dev){ bleCleanup(); toast('BLE đã ngắt'); addLog('BLE đã ngắt','err'); } });
+    const srv=await dev.gatt.connect();
+    const svc=await srv.getPrimaryService(BLE_SVC);
+    const rx=await svc.getCharacteristic(BLE_RX), tx=await svc.getCharacteristic(BLE_TX);
+    await tx.startNotifications(); tx.addEventListener('characteristicvaluechanged',bleNotify);
+    S.ble=dev; S.bleRx=rx;
+    setConnUI(true,'BLE '+(dev.name||''));
+    const ok=await send('ENG '+code);
+    if(!ok){ toast('Sai mã ENG hoặc firmware chưa hỗ trợ chế độ kỹ sư qua BLE'); await disconnect(); return; }
+    S.blePing=setInterval(()=>{ if(!S.busy && !S.queue.length) send('PING',{silent:true}); },60000);
+    await init();
+  }catch(e){ if(e && e.name!=='NotFoundError') toast('Không kết nối được BLE: '+(e.message||e)); if(S.ble) await disconnect(); }
+};
+
+/* ---------- OTA qua BLE (giao thức TX_UART_PROTOCOL §2.9) ---------- */
+function crc16(u8,crc=0xFFFF){ for(let i=0;i<u8.length;i++){ crc^=u8[i]<<8; for(let b=0;b<8;b++) crc=(crc&0x8000)?((crc<<1)^0x1021)&0xFFFF:(crc<<1)&0xFFFF; } return crc; }
+const OTA={
+  run:false, stop:false, waiters:[], chunk:120,
+  ui(){ $('btnOta').disabled=!(S.ble && !this.run); $('btnOtaStop').disabled=!this.run; },
+  msg(t,err){ $('otaMsg').textContent=t; $('otaMsg').style.color=err?'var(--bad)':''; addLog('[OTA] '+t, err?'err':'evt'); },
+  onLine(line){
+    if(!/^(OK OTA|ERR OTA|OTA ACK|OTA NAK|EVT OTA)/.test(line)) return false;
+    addLog(line, /^ERR|NAK|ABORT/.test(line)?'err':'evt');
+    const w=this.waiters.slice(); for(const it of w){ if(it.re.test(line)){ this.waiters.splice(this.waiters.indexOf(it),1); clearTimeout(it.t); it.res(line); } }
+    if(/^EVT OTA ABORT/.test(line) && this.run){ this.stop=true; this.abortLine=line; for(const it of this.waiters.splice(0)){ clearTimeout(it.t); it.res(line); } }
+    return true;
+  },
+  wait(re,ms){ return new Promise(res=>{ const it={re,res,t:setTimeout(()=>{ const i=this.waiters.indexOf(it); if(i>=0) this.waiters.splice(i,1); res(null); },ms)}; this.waiters.push(it); }); },
+  async write(u8){
+    for(let i=0;i<u8.length;){
+      const n=Math.min(this.chunk,u8.length-i), c=u8.slice(i,i+n);
+      try{ if(S.bleRx.writeValueWithoutResponse) await S.bleRx.writeValueWithoutResponse(c); else await S.bleRx.writeValue(c); i+=n; }
+      catch(e){ if(this.chunk>20){ this.chunk=20; continue; } throw e; }
+    }
+  },
+  async text(cmd){ addLog('> '+cmd,'tx'); await this.write(enc.encode(cmd+'\n')); },
+  async start(){
+    const f=$('otaFile').files[0];
+    if(!f){ toast('Chọn file db_update_data.bin trước'); return; }
+    if(!S.ble){ toast('Cần kết nối BLE'); return; }
+    const data=new Uint8Array(await f.arrayBuffer());
+    if(!data.length){ toast('File rỗng'); return; }
+    if(!confirmOta(f.name,data.length)) return;
+    this.run=true; this.stop=false; this.abortLine=null; this.ui();
+    clearInterval(S.blePing); S.queue=[]; S.busy=null; clearTimeout(S.busyTimer);
+    while(S.bleBusy) await new Promise(r=>setTimeout(r,50));
+    const t0=performance.now(); let ok=false;
+    try{
+      const crc=crc16(data).toString(16).padStart(4,'0');
+      this.msg(`Bắt đầu: ${data.length} byte, crc=${crc}`);
+      const pBegin=this.wait(/^(OK|ERR) OTA BEGIN|^ERR OTA/,8000);
+      await this.text(`OTA BEGIN size=${data.length} crc=${crc}`);
+      const r=await pBegin;
+      if(!r || !/^OK OTA BEGIN/.test(r)) throw new Error(r?('chip từ chối: '+r):'chip không trả lời OTA BEGIN');
+      const k=parseKV(r.replace(/^OK OTA BEGIN/,'')); const blk=+k.blk||2048, fr=Math.min(+k.frame||240,240);
+      let off=+k.off||0, retries=0;
+      while(off<data.length){
+        if(this.stop) throw new Error(this.abortLine||'đã hủy');
+        const end=Math.min(data.length, (Math.floor(off/blk)+1)*blk);
+        const pAck=this.wait(/^OTA (ACK|NAK)/,3000);
+        for(let o=off;o<end;o+=fr){
+          const len=Math.min(fr,end-o), fb=new Uint8Array(8+len);
+          fb[0]=0xA5; fb[1]=o&255; fb[2]=(o>>8)&255; fb[3]=(o>>16)&255; fb[4]=(o>>>24)&255; fb[5]=len;
+          fb.set(data.subarray(o,o+len),6);
+          const c=crc16(fb.subarray(1,6+len)); fb[6+len]=c&255; fb[7+len]=c>>8;
+          await this.write(fb);
+        }
+        const a=await pAck;
+        if(a && /^OTA ACK/.test(a)){ const n=+parseKV(a).off; if(n>off){ off=n; retries=0; } else if(++retries>5) throw new Error('chip không tiến: '+a); }
+        else if(a && /^OTA NAK/.test(a)){ off=+parseKV(a).off; if(++retries>8) throw new Error('lỗi lặp lại: '+a); }
+        else { if(this.stop) continue; if(++retries>5) throw new Error('mất ACK tại off='+off); }
+        const pct=Math.min(100,off*100/data.length); $('otaBar').style.width=pct.toFixed(1)+'%';
+        const sec=(performance.now()-t0)/1000; $('otaMsg').textContent=`Đang nạp ${pct.toFixed(0)}% · ${(off/1024/sec).toFixed(1)} KB/s`;
+      }
+      this.msg('Đã gửi xong, chip đang kiểm tra...');
+      const pEnd=this.wait(/^(OK|ERR) OTA END|^ERR OTA/,30000);
+      await this.text('OTA END'); const e=await pEnd;
+      if(!e || !/^OK OTA END.*verify=1/.test(e)) throw new Error(e?('kiểm tra lỗi: '+e):'chip không trả lời OTA END');
+      const pAp=this.wait(/^(OK|ERR) OTA APPLY|^ERR OTA/,8000);
+      await this.text('OTA APPLY'); const ap=await pAp;
+      if(!ap || !/^OK OTA APPLY/.test(ap)) throw new Error(ap?('không đổi được bản: '+ap):'chip không trả lời OTA APPLY');
+      ok=true; $('otaBar').style.width='100%';
+      this.msg(`Xong sau ${((performance.now()-t0)/1000).toFixed(0)} s. Chip đang khởi động lại vào firmware mới. Đè nút 6 s để bật lại BLE rồi kết nối để kiểm tra phiên bản.`);
+    }catch(err){
+      this.msg('Nạp thất bại: '+(err.message||err)+'. Chip vẫn chạy bản cũ.', true);
+      try{ if(S.bleRx && !/ABORT/.test(String(err.message))) await this.text('OTA ABORT'); }catch(e){}
+    }
+    this.run=false; this.ui();
+    if(!ok && S.ble) S.blePing=setInterval(()=>{ if(!S.busy && !S.queue.length) send('PING',{silent:true}); },60000);
+  }
+};
+function confirmOta(name,size){ return window.confirm(`Nạp file ${name} (${(size/1024).toFixed(0)} KB) vào chip qua BLE?\nLoa sẽ bị ngắt trong lúc nạp (khoảng 2-3 phút). Không tắt trang này.`); }
+$('btnOta').onclick=()=>OTA.start();
+$('btnOtaStop').onclick=()=>{ OTA.stop=true; OTA.abortLine='bạn đã bấm hủy'; };
+
+async function init(){
+  S.params.clear(); S.order=[];
+  if(!S.ble) await rawWrite('\n');
+  const ok=await send('INFO');
+  if(!ok) toast(S.ble?'Chip không trả lời INFO qua BLE':'Chip không trả lời INFO: kiểm tra dây PA7 (TX của USB-UART) hoặc firmware sdk_v2');
+  buildParams();
+  await send('STATUS',{silent:true});
+  if(S.meterOn) await send('METER ON',{silent:true});
+}
+
+/* ---------- connection state ---------- */
+const NODES=[
+  {id:'IDLE',    x:60,  y:45, label:'IDLE'},
+  {id:'PAGING',  x:200, y:45, label:'GỌI LOA'},
+  {id:'ACL',     x:350, y:45, label:'ACL'},
+  {id:'HOLD',    x:555, y:45, label:'HOLD'},
+  {id:'WAIT_IN', x:60,  y:160,label:'CHỜ LOA'},
+  {id:'SEARCH',  x:200, y:160,label:'QUÉT'},
+  {id:'A2DP',    x:350, y:160,label:'A2DP'},
+  {id:'STREAM',  x:530, y:160,label:'ĐANG PHÁT'},
+];
+const EDGES=[['IDLE','PAGING'],['PAGING','ACL'],['ACL','A2DP'],['A2DP','STREAM'],['PAGING','WAIT_IN'],['WAIT_IN','PAGING'],['WAIT_IN','ACL'],['IDLE','SEARCH'],['SEARCH','ACL']];
+(function drawSM(){
+  const svg=$('sm'); const ns='http://www.w3.org/2000/svg';
+  const N=Object.fromEntries(NODES.map(n=>[n.id,n]));
+  for(const [a,b] of EDGES){
+    const A=N[a],B=N[b]; const dx=B.x-A.x, dy=B.y-A.y; const L=Math.hypot(dx,dy);
+    const clip=(n,ux,uy)=>{ const hw=(n.id==='STREAM'?55:50), hh=24; const t=Math.min(Math.abs(ux)>1e-6?hw/Math.abs(ux):1e9, Math.abs(uy)>1e-6?hh/Math.abs(uy):1e9); return t; };
+    const ux=dx/L, uy=dy/L; const off=(a==='WAIT_IN'&&b==='PAGING')||(a==='PAGING'&&b==='WAIT_IN')?(a==='PAGING'?-8:8):0;
+    const t1=clip(A,ux,uy), t2=clip(B,ux,uy);
+    const px=-uy*off, py=ux*off;
+    const pth=document.createElementNS(ns,'path'); pth.setAttribute('class','edge');
+    pth.setAttribute('d',`M${A.x+ux*t1+px},${A.y+uy*t1+py} L${B.x-ux*t2+px},${B.y-uy*t2+py}`);
+    svg.append(pth);
+  }
+  for(const n of NODES){
+    const g=document.createElementNS(ns,'g'); g.setAttribute('class','node'); g.id='n_'+n.id;
+    const w=n.id==='STREAM'?100:90, h=40;
+    const p=document.createElementNS(ns,'rect'); p.setAttribute('class','pulse'); p.setAttribute('x',n.x-w/2); p.setAttribute('y',n.y-h/2); p.setAttribute('width',w); p.setAttribute('height',h); p.setAttribute('rx',10);
+    const r=document.createElementNS(ns,'rect'); r.setAttribute('x',n.x-w/2); r.setAttribute('y',n.y-h/2); r.setAttribute('width',w); r.setAttribute('height',h); r.setAttribute('rx',10);
+    const t=document.createElementNS(ns,'text'); t.setAttribute('x',n.x); t.setAttribute('y',n.y+4); t.setAttribute('text-anchor','middle'); t.textContent=n.label;
+    g.append(p,r,t); svg.append(g);
+  }
+})();
+function onState(k){
+  S.st=k.state?Object.assign({},k):Object.assign({},S.st,k);
+  const st=S.st; let id=st.state||'IDLE';
+  if(id==='A2DP' && st.enc==='1') id='STREAM';
+  document.querySelectorAll('#sm .node').forEach(n=>n.classList.remove('active','streaming'));
+  const el=$('n_'+id); if(el){ el.classList.add('active'); if(id==='STREAM') el.classList.add('streaming'); }
+  $('kvName').textContent = st.name && st.name!=='-' ? st.name : (st.mac && st.mac!=='-'?st.mac:'—');
+  $('stMac').textContent = st.mac && st.mac!=='-' ? st.mac : '';
+  $('kvRssi').innerHTML = st.rssi && st.rssi!=='na' ? rssiBars(+st.rssi)+st.rssi+' dBm' : '—';
+  $('fA2dp').classList.toggle('on',st.a2dp==='1');
+  $('fEnc').classList.toggle('on',st.enc==='1');
+  $('fLin').classList.toggle('on',st.linein==='1');
+  if(st.enc!=='1') $('kvEnc').textContent='—';
+  if(st.bt_vol!==undefined) setBtv(st.bt_vol);
+}
+
+/* ---------- meter ---------- */
+function setBtv(v){ const el=$('sBtv'); v=+v; el.textContent= v<0?'—':(v+'/16'); el.classList.toggle('bad', v>=0 && v<16); }
+const DBMIN=-60;
+function pct(db){ db=Math.max(DBMIN,Math.min(0,db)); return (db-DBMIN)/(-DBMIN)*100; }
+function onMeter(k){
+  const pk=+k.pk, rms=+k.rms, out=+k.out, gr=+k.gr;
+  setBar('mPk',pk,'vPk'); setBar('mRms',rms,'vRms'); setBar('mOut',out,'vOut');
+  const now=performance.now();
+  if(pk>S.pkHold || now-S.pkHoldT>1500){ S.pkHold=pk; S.pkHoldT=now; }
+  $('mPkHold').style.bottom=pct(S.pkHold)+'%';
+  $('mGr').style.height=Math.min(100,(isFinite(gr)?gr:0)/12*100)+'%';
+  $('vGr').textContent=isFinite(gr)?(gr>0.05?'-'+gr.toFixed(1):'0.0')+' dB':'—';
+  $('sGate').textContent = k.gate==='1'?'mở':'đóng';
+  $('sBp').textContent=k.bp??'—'; if(k.bt_vol!==undefined) setBtv(k.bt_vol); $('sKbps').textContent=k.kbps??'—';
+  for(const [id,key] of [['sClip','clip'],['sDrop','drop'],['sOvf','ovf']]){
+    const v=+k[key]||0; const el=$(id); el.textContent=v; el.classList.toggle('bad',v>0);
+  }
+}
+function setBar(id,db,vid){
+  $(id).style.height = isFinite(db)? pct(db)+'%' : '0';
+  $(vid).textContent = isFinite(db)? db.toFixed(1)+' dB' : '−∞';
+}
+$('btnMeter').onclick=async()=>{
+  S.meterOn=!S.meterOn;
+  $('btnMeter').textContent=S.meterOn?'Tắt đồng hồ':'Bật đồng hồ';
+  await send(S.meterOn?'METER 200':'METER OFF');
+};
+
+/* ---------- params ---------- */
+const LABELS={
+  adc_gain:'Gain ADC', preamp_db:'Preamp', dsp_en:'Bật DSP', eq_en:'Bật EQ', gate_en:'Noise gate', gate_auto:'Gate tự động', gate_db:'Ngưỡng gate',
+  limiter_en:'Limiter', limiter_db:'Ngưỡng limiter', out_db:'Âm lượng ra', avrcp_full:'AVRCP full gain', sbc_bitpool:'SBC bitpool', linein_on_enc:'Mở line-in khi ENC ON',
+  page_ms:'Thời gian gọi loa', wait_in_ms:'Chờ loa gọi vào', page_scan_en:'Cho loa gọi vào', a2dp_req:'Tự xin A2DP', a2dp_req_ms:'Xin A2DP sau', a2dp_drop_ms:'Ngắt nếu thiếu A2DP sau',
+  in_drop_ms:'Loa gọi vào thiếu A2DP: ngắt sau', stream_kick:'Tự START lại luồng', search_after_ms:'Tự quét lại sau', inq_len:'Độ dài quét (x1.28 s)', min_rssi:'Sóng tối thiểu',
+  keep_spp:'Giữ kết nối khi đóng A2DP', sniff_exit:'Thoát sniff khi nối', sniff_remote:'Cho loa bật sniff', super_ms:'Supervision timeout'
+};
+function onParam(k){
+  if(!k.name) return;
+  const old=S.params.get(k.name);
+  const p=Object.assign(old||{}, {name:k.name});
+  for(const f of ['v','min','max','step','def']) if(k[f]!==undefined) p[f]=parseFloat(k[f]);
+  for(const f of ['unit','grp','apply']) if(k[f]!==undefined) p[f]=k[f];
+  if(!old){ S.params.set(k.name,p); S.order.push(k.name); }
+  if(p._ui) syncParamUI(p);
+  if(/^eq/.test(k.name)) drawEq();
+}
+function isBool(p){ return p.min===0 && p.max===1 && p.step===1; }
+function fmt(p,v){ const d=(String(p.step).split('.')[1]||'').length; return (+v).toFixed(Math.min(d,2)); }
+
+function buildParams(){
+  const A=$('pAudio'), C=$('pConn'), B=$('eqBands'), E=$('eqEnSlot');
+  A.innerHTML=''; C.innerHTML=''; B.innerHTML=''; E.innerHTML='';
+  for(const name of S.order){
+    const p=S.params.get(name); if(!p || p.min===undefined) continue;
+    if(/^eq\d_/.test(name)) continue;
+    if(name==='eq_en'){ E.append(makeToggle(p)); continue; }
+    const row=makeRow(p);
+    (p.grp==='conn'?C:A).append(row);
+  }
+  for(let i=1;i<=5;i++){
+    const f=S.params.get(`eq${i}_f`), g=S.params.get(`eq${i}_g`), q=S.params.get(`eq${i}_q`);
+    if(!f||!g||!q) continue;
+    const box=document.createElement('div'); box.className='eqband';
+    box.innerHTML=`<h4><span class="dot" style="background:${EQC[i-1]}"></span>Băng ${i} ${i===1?'(low shelf)':i===5?'(high shelf)':'(peak)'}</h4>`;
+    for(const [p,lab] of [[f,'Tần số (Hz)'],[g,'Mức (dB)'],[q,'Q']]){
+      const l=document.createElement('label'); l.textContent=lab;
+      const n=document.createElement('input'); n.type='number'; n.min=p.min; n.max=p.max; n.step=p.step; n.value=fmt(p,p.v);
+      n.onchange=()=>setParam(p,+n.value);
+      p._ui={num:n};
+      box.append(l,n);
+    }
+    B.append(box);
+  }
+  drawEq();
+}
+function makeToggle(p){
+  const lab=document.createElement('label'); lab.className='toggle';
+  const c=document.createElement('input'); c.type='checkbox'; c.checked=p.v>=1;
+  c.onchange=()=>setParam(p,c.checked?1:0);
+  lab.append(c,document.createElement('span'));
+  p._ui={chk:c}; return lab;
+}
+function makeRow(p){
+  const row=document.createElement('div'); row.className='param';
+  const l=document.createElement('label');
+  l.innerHTML=(LABELS[p.name]||p.name)+(p.apply&&p.apply!=='live'?`<span class="ap">${p.apply}</span>`:'');
+  l.title=`${p.name} · ${p.min}..${p.max} ${p.unit||''} · mặc định ${p.def}`;
+  row.append(l);
+  if(isBool(p)){ row.append(makeToggle(p), document.createElement('span')); return row; }
+  const r=document.createElement('input'); r.type='range'; r.min=p.min; r.max=p.max; r.step=p.step; r.value=p.v;
+  const n=document.createElement('input'); n.type='number'; n.min=p.min; n.max=p.max; n.step=p.step; n.value=fmt(p,p.v);
+  r.oninput=()=>{ n.value=fmt(p,r.value); setParamThrottled(p,+r.value); };
+  n.onchange=()=>{ r.value=n.value; setParam(p,+n.value); };
+  if(p.unit && p.unit!=='-' && p.unit!=='bool'){ n.title=p.unit; }
+  row.append(r,n); p._ui={rng:r,num:n,row}; return row;
+}
+function syncParamUI(p){
+  const u=p._ui; if(!u) return;
+  if(u.chk) u.chk.checked=p.v>=1;
+  if(u.rng && document.activeElement!==u.rng) u.rng.value=p.v;
+  if(u.num && document.activeElement!==u.num) u.num.value=fmt(p,p.v);
+  if(u.row) u.row.classList.remove('pending');
+}
+const thr=new Map();
+function setParamThrottled(p,v){
+  p.v=v; if(p._ui&&p._ui.row) p._ui.row.classList.add('pending');
+  if(/^eq/.test(p.name)) drawEq();
+  const t=thr.get(p.name);
+  if(t && performance.now()-t.last<60){ t.v=v; clearTimeout(t.h); t.h=setTimeout(()=>{ t.last=performance.now(); send(`SET ${p.name} ${t.v}`,{silent:true}); },60); return; }
+  thr.set(p.name,{last:performance.now(),v});
+  if(S.queue.filter(q=>q.cmd.startsWith('SET '+p.name+' ')).length) { S.queue=S.queue.filter(q=>!q.cmd.startsWith('SET '+p.name+' ')||(q.res(true),false)); }
+  send(`SET ${p.name} ${v}`,{silent:true});
+}
+function setParam(p,v){ p.v=v; if(/^eq/.test(p.name)) drawEq(); send(`SET ${p.name} ${v}`); }
+
+$('btnReload').onclick=async()=>{ await send('GET ALL'); };
+$('btnSave').onclick=async()=>{ if(await send('SAVE')) toast('Đã lưu vào chip'); };
+$('btnDefault').onclick=async()=>{ if(!confirmInline('btnDefault','Bấm lần nữa để về mặc định')) return; if(await send('DEFAULT')) { await send('GET ALL'); toast('Đã về mặc định (chưa lưu)'); } };
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('sel',x===b));
+  $('pAudio').style.display=b.dataset.grp==='audio'?'':'none';
+  $('pEq').style.display=b.dataset.grp==='eq'?'':'none';
+  $('pConn').style.display=b.dataset.grp==='conn'?'':'none';
+  if(b.dataset.grp==='eq') drawEq();
+});
+function confirmInline(id,msg){
+  const b=$(id); if(b._arm){ b._arm=false; b.textContent=b._txt; return true; }
+  b._arm=true; b._txt=b.textContent; b.textContent=msg; setTimeout(()=>{ if(b._arm){b._arm=false;b.textContent=b._txt;} },3000); return false;
+}
+
+/* export for final FW */
+$('btnExport').onclick=()=>{
+  if(!S.params.size){ toast('Chưa có tham số'); return; }
+  let h='/* tx_final_defaults.h - sinh tu UltraPair TX Tuner '+new Date().toISOString()+' */\n#pragma once\n';
+  for(const name of S.order){ const p=S.params.get(name); if(p&&p.v!==undefined) h+=`#define TXDEF_${name.toUpperCase().padEnd(18)} ${p.v}\n`; }
+  download('tx_final_defaults.h',h,'text/x-c');
+};
+function download(name,text,type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- EQ curve ---------- */
+const EQC=['#e8590c','#f2c200','#2f9e44','#1c7ed6','#ae3ec9'];
+function biquad(type,f,g,q,fs){
+  const A=Math.pow(10,g/40), w=2*Math.PI*f/fs, cs=Math.cos(w), sn=Math.sin(w), al=sn/(2*q);
+  let b0,b1,b2,a0,a1,a2;
+  if(type==='peak'){ b0=1+al*A; b1=-2*cs; b2=1-al*A; a0=1+al/A; a1=-2*cs; a2=1-al/A; }
+  else if(type==='low'){ const s=2*Math.sqrt(A)*al; b0=A*((A+1)-(A-1)*cs+s); b1=2*A*((A-1)-(A+1)*cs); b2=A*((A+1)-(A-1)*cs-s); a0=(A+1)+(A-1)*cs+s; a1=-2*((A-1)+(A+1)*cs); a2=(A+1)+(A-1)*cs-s; }
+  else { const s=2*Math.sqrt(A)*al; b0=A*((A+1)+(A-1)*cs+s); b1=-2*A*((A-1)+(A+1)*cs); b2=A*((A+1)+(A-1)*cs-s); a0=(A+1)-(A-1)*cs+s; a1=2*((A-1)-(A+1)*cs); a2=(A+1)-(A-1)*cs-s; }
+  return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0];
+}
+function magDb(c,f,fs){
+  const w=2*Math.PI*f/fs; const cr=Math.cos(w), ci=-Math.sin(w), c2r=Math.cos(2*w), c2i=-Math.sin(2*w);
+  const nr=c[0]+c[1]*cr+c[2]*c2r, ni=c[1]*ci+c[2]*c2i, dr=1+c[3]*cr+c[4]*c2r, di=c[3]*ci+c[4]*c2i;
+  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
+}
+const EQX={fmin:20,fmax:20000,gmax:15};
+function eqBands(){
+  const out=[];
+  for(let i=1;i<=5;i++){ const f=S.params.get(`eq${i}_f`), g=S.params.get(`eq${i}_g`), q=S.params.get(`eq${i}_q`); if(f&&g&&q) out.push({i,f,g,q,type:i===1?'low':i===5?'high':'peak'}); }
+  return out;
+}
+function drawEq(){
+  const cv=$('eqcv'); if(!cv || cv.offsetParent===null) return;
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=W*dpr; cv.height=H*dpr; const x=cv.getContext('2d'); x.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement);
+  const line=cs.getPropertyValue('--line'), mut=cs.getPropertyValue('--muted'), acc=cs.getPropertyValue('--accent');
+  const fx=f=>Math.log(f/EQX.fmin)/Math.log(EQX.fmax/EQX.fmin)*W, gy=g=>H/2-g/EQX.gmax*(H/2-10);
+  x.clearRect(0,0,W,H); x.strokeStyle=line; x.lineWidth=1; x.fillStyle=mut; x.font='10px system-ui';
+  for(const f of [50,100,200,500,1000,2000,5000,10000]){ const X=fx(f); x.beginPath(); x.moveTo(X,0); x.lineTo(X,H); x.stroke(); x.fillText(f>=1000?(f/1000)+'k':f,X+2,H-3); }
+  for(const g of [-12,-6,0,6,12]){ const Y=gy(g); x.beginPath(); x.moveTo(0,Y); x.lineTo(W,Y); x.stroke(); x.fillText((g>0?'+':'')+g,2,Y-2); }
+  const bands=eqBands(), en=(S.params.get('eq_en')||{}).v>=1, fs=44100;
+  const coefs=bands.map(b=>biquad(b.type,Math.min(b.f.v,fs*0.45),b.g.v,b.q.v,fs));
+  bands.forEach((b,k)=>{ x.strokeStyle=EQC[b.i-1]+'66'; x.lineWidth=1; x.beginPath();
+    for(let X=0;X<=W;X+=2){ const f=EQX.fmin*Math.pow(EQX.fmax/EQX.fmin,X/W); const Y=gy(magDb(coefs[k],f,fs)); X?x.lineTo(X,Y):x.moveTo(X,Y);} x.stroke(); });
+  x.strokeStyle=en?acc:mut; x.lineWidth=2.5; x.setLineDash(en?[]:[5,4]); x.beginPath();
+  for(let X=0;X<=W;X+=2){ const f=EQX.fmin*Math.pow(EQX.fmax/EQX.fmin,X/W); let d=0; for(const c of coefs) d+=magDb(c,f,fs); const Y=gy(Math.max(-EQX.gmax,Math.min(EQX.gmax,d))); X?x.lineTo(X,Y):x.moveTo(X,Y); }
+  x.stroke(); x.setLineDash([]);
+  bands.forEach(b=>{ x.fillStyle=EQC[b.i-1]; x.beginPath(); x.arc(fx(b.f.v),gy(b.g.v),7,0,7); x.fill(); x.fillStyle='#fff'; x.font='bold 9px system-ui'; x.fillText(b.i,fx(b.f.v)-2.5,gy(b.g.v)+3); });
+  cv._map={fx,gy,W,H};
+}
+(function eqDrag(){
+  const cv=$('eqcv'); let drag=null;
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return {X:e.clientX-r.left,Y:e.clientY-r.top}; };
+  cv.addEventListener('pointerdown',e=>{ const m=cv._map; if(!m) return; const {X,Y}=pos(e);
+    let best=null,bd=18; for(const b of eqBands()){ const d=Math.hypot(m.fx(b.f.v)-X,m.gy(b.g.v)-Y); if(d<bd){bd=d;best=b;} }
+    if(best){ drag=best; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove',e=>{ if(!drag) return; const m=cv._map; const {X,Y}=pos(e);
+    let f=EQX.fmin*Math.pow(EQX.fmax/EQX.fmin,Math.max(0,Math.min(m.W,X))/m.W); f=Math.round(f);
+    let g=(m.H/2-Y)/(m.H/2-10)*EQX.gmax; g=Math.round(Math.max(drag.g.min,Math.min(drag.g.max,g))/drag.g.step)*drag.g.step;
+    f=Math.max(drag.f.min,Math.min(drag.f.max,f));
+    setParamThrottled(drag.f,f); setParamThrottled(drag.g,g);
+    drag.f._ui&&(drag.f._ui.num.value=f); drag.g._ui&&(drag.g._ui.num.value=fmt(drag.g,g)); });
+  const up=()=>{ drag=null; }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  addEventListener('resize',drawEq);
+})();
+
+/* ---------- devices ---------- */
+function rssiBars(r){ const n=r>=-55?4:r>=-67?3:r>=-78?2:r>=-88?1:0; return '<span class="rssi">'+[6,9,12,14].map((h,i)=>`<i class="${i<n?'on':''}" style="height:${h}px"></i>`).join('')+'</span>'; }
+function onDev(k){ if(!k.mac) return; S.devs.set(k.mac,k); renderDevs(); }
+function renderDevs(){
+  const tb=$('devs'); const list=[...S.devs.values()].sort((a,b)=>(+b.rssi)-(+a.rssi));
+  if(!list.length){ tb.innerHTML='<tr><td colspan="4" class="muted">Chưa thấy loa nào</td></tr>'; return; }
+  tb.innerHTML='';
+  for(const d of list){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(d.name||'(không tên)')}${d.audio==='1'?'':' <span class="muted">(không phải audio)</span>'}</td><td>${rssiBars(+d.rssi)}${d.rssi}</td><td class="muted">${d.mac}</td><td></td>`;
+    const b=document.createElement('button'); b.textContent='Nối'; b.disabled=d.audio!=='1';
+    b.onclick=()=>send('CONNECT '+d.mac);
+    tr.lastChild.append(b); tb.append(tr);
+  }
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+$('btnScanOnly').onclick=()=>{ S.devs.clear(); renderDevs(); send('SCAN ONLY'); };
+$('btnScan').onclick=()=>{ if(confirmInline('btnScan','Bấm lần nữa: ngắt loa hiện tại và ghép loa mạnh nhất')) send('SCAN'); };
+$('btnDisc').onclick=()=>send('DISCONNECT');
+$('btnForget').onclick=()=>{ if(confirmInline('btnForget','Bấm lần nữa để quên loa')) send('FORGET'); };
+$('btnStatus').onclick=()=>send('STATUS');
+$('btnReboot').onclick=()=>{ if(confirmInline('btnReboot','Bấm lần nữa để khởi động lại')) send('REBOOT'); };
+
+/* ---------- log ---------- */
+let logPending=[], logRaf=0;
+function addLog(t,cls){
+  logPending.push([t,cls]);
+  if(!logRaf) logRaf=requestAnimationFrame(flushLog);
+}
+function flushLog(){
+  logRaf=0; const el=$('log'); const atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
+  const frag=document.createDocumentFragment();
+  for(const [t,c] of logPending){ const d=document.createElement('div'); d.className=c||''; d.textContent=t; frag.append(d); }
+  logPending=[]; el.append(frag);
+  while(el.childNodes.length>1500) el.removeChild(el.firstChild);
+  if(atBottom) el.scrollTop=el.scrollHeight;
+}
+$('btnLogClr').onclick=()=>{ $('log').innerHTML=''; S.fullLog=[]; };
+$('btnLogSave').onclick=()=>download('tx_log_'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt',S.fullLog.join('\n'),'text/plain');
+$('btnSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } };
+$('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnSend').click(); });
+
+/* ---------- demo (no hardware) ---------- */
+const Demo=(()=>{
+  const P=[
+    ['adc_gain',0,19,1,0,'step','audio','reopen'],['preamp_db',-20,20,0.5,0,'dB','audio','live'],['dsp_en',0,1,1,1,'bool','audio','live'],['eq_en',0,1,1,0,'bool','eq','live'],
+    ['eq1_f',20,20000,1,80,'Hz','eq','live'],['eq1_g',-15,15,0.5,0,'dB','eq','live'],['eq1_q',0.3,8,0.1,0.7,'-','eq','live'],
+    ['eq2_f',20,20000,1,250,'Hz','eq','live'],['eq2_g',-15,15,0.5,0,'dB','eq','live'],['eq2_q',0.3,8,0.1,1,'-','eq','live'],
+    ['eq3_f',20,20000,1,1000,'Hz','eq','live'],['eq3_g',-15,15,0.5,0,'dB','eq','live'],['eq3_q',0.3,8,0.1,1,'-','eq','live'],
+    ['eq4_f',20,20000,1,4000,'Hz','eq','live'],['eq4_g',-15,15,0.5,0,'dB','eq','live'],['eq4_q',0.3,8,0.1,1,'-','eq','live'],
+    ['eq5_f',20,20000,1,10000,'Hz','eq','live'],['eq5_g',-15,15,0.5,0,'dB','eq','live'],['eq5_q',0.3,8,0.1,0.7,'-','eq','live'],
+    ['gate_en',0,1,1,1,'bool','audio','live'],['gate_auto',0,1,1,1,'bool','audio','live'],['gate_db',-80,-20,1,-44,'dBFS','audio','live'],
+    ['limiter_en',0,1,1,1,'bool','audio','live'],['limiter_db',-20,0,0.5,-1,'dBFS','audio','live'],['out_db',-40,0,0.5,0,'dB','audio','live'],
+    ['avrcp_full',0,1,1,1,'bool','audio','live'],['sbc_bitpool',20,53,1,53,'-','audio','reboot'],['linein_on_enc',0,1,1,1,'bool','audio','live'],
+    ['page_ms',1280,30720,10,5120,'ms','conn','live'],['wait_in_ms',0,20000,100,2000,'ms','conn','live'],['page_scan_en',0,1,1,1,'bool','conn','live'],
+    ['a2dp_req',0,1,1,1,'bool','conn','live'],['a2dp_req_ms',0,20000,100,2000,'ms','conn','live'],['a2dp_drop_ms',1000,30000,100,5000,'ms','conn','live'],
+    ['in_drop_ms',300,10000,100,900,'ms','conn','live'],['stream_kick',0,1,1,1,'bool','conn','live'],['search_after_ms',0,120000,1000,10000,'ms','conn','live'],
+    ['inq_len',1,48,1,8,'x1.28s','conn','live'],['min_rssi',-100,-30,1,-90,'dBm','conn','live'],['keep_spp',0,1,1,1,'bool','conn','reboot'],
+    ['sniff_exit',0,1,1,1,'bool','conn','live'],['sniff_remote',0,1,1,1,'bool','conn','reboot'],['super_ms',2000,20000,100,8000,'ms','conn','reboot'],
+  ];
+  const vals=new Map(P.map(p=>[p[0],p[4]]));
+  let timers=[], meter=0, t0=0;
+  const out=s=>setTimeout(()=>onLine(s),15);
+  function rx(s){
+    for(const line of s.split('\n')){ const c=line.trim(); if(!c) continue; const [v,...a]=c.split(/\s+/); const V=v.toUpperCase();
+      if(V==='INFO'){ out('INFO fw=demo proto=1 params='+P.length+' final=0'); P.forEach(p=>out(`P name=${p[0]} v=${vals.get(p[0])} min=${p[1]} max=${p[2]} step=${p[3]} def=${p[4]} unit=${p[5]} grp=${p[6]} apply=${p[7]}`)); out('OK INFO'); }
+      else if(V==='SET'){ const p=P.find(x=>x[0]===a[0]); if(!p){out('ERR SET reason=unknown_param');continue;} let x=Math.max(p[1],Math.min(p[2],+a[1])); x=Math.round(x/p[3])*p[3]; x=+x.toFixed(2); vals.set(p[0],x); out(`P name=${p[0]} v=${x}`); out(`OK SET name=${p[0]}`); }
+      else if(V==='GET'){ P.forEach(p=>out(`P name=${p[0]} v=${vals.get(p[0])}`)); out('OK GET n='+P.length); }
+      else if(V==='DEFAULT'){ P.forEach(p=>vals.set(p[0],p[4])); out('OK DEFAULT'); }
+      else if(V==='SAVE'){ out('OK SAVE'); }
+      else if(V==='METER'){ meter = a[0]==='OFF'?0:(+a[0]||200); out('OK METER ms='+meter); }
+      else if(V==='STATUS'){ out('STAT conn state=A2DP'); out('ST state=A2DP mac=4F:9A:D7:92:EF:AC name="Xiaomi Sound Outdoor" rssi=-58 a2dp=1 enc=1 linein=1'); out('OK STATUS'); }
+      else if(V==='SCAN'){ out('EVT SEARCH len=8 ms=10240 only='+(a[0]?1:0)); out('ST state=SEARCH mac=- rssi=na a2dp=0 enc=0 linein=0');
+        const D=[['4F:9A:D7:92:EF:AC','Xiaomi Sound Outdoor',-58],['00:1B:66:AA:BB:CC','JBL Flip 5',-71],['AC:80:0A:11:22:33','WH-1000XM4',-49],['11:22:33:44:55:66','Phone',-62,0]];
+        D.forEach((d,i)=>setTimeout(()=>onLine(`DEV mac=${d[0]} name="${d[1]}" rssi=${d[2]} cod=0x240414 audio=${d[3]===0?0:1} ok=1`),400+i*500));
+        setTimeout(()=>{ onLine('EVT SEARCH_DONE n=4'); onLine('OK '+c.split(/\s/)[0].toUpperCase()); if(!a[0]) seq(); else onLine('ST state=IDLE mac=- rssi=na a2dp=0 enc=0 linein=0'); },2600); }
+      else if(V==='CONNECT'){ out('OK CONNECT'); seq(a[0]); }
+      else if(V==='DISCONNECT'){ out('EVT ST from=A2DP to=HOLD'); out('ST state=HOLD mac=- rssi=na a2dp=0 enc=0 linein=0'); out('OK DISCONNECT'); }
+      else if(V==='FORGET'||V==='REBOOT'){ out('OK '+V); if(V==='REBOOT') setTimeout(()=>{onLine('EVT BOOT fw=demo proto=1 final=0');},800); }
+      else out('ERR '+V+' reason=unknown_cmd');
+    }
+  }
+  function seq(mac='4F:9A:D7:92:EF:AC'){
+    const name=mac.startsWith('AC')?'WH-1000XM4':mac.startsWith('00')?'JBL Flip 5':'Xiaomi Sound Outdoor';
+    const steps=[['PAGING',0,0,0],['ACL',0,0,0],['A2DP',1,0,0],['A2DP',1,1,1]];
+    steps.forEach((s,i)=>setTimeout(()=>{ onLine(`EVT ST to=${s[0]}`); if(i===3) onLine('EVT ENC_ON fs=44100 mode=JOINT bitpool=53 blocks=16 subbands=8 kbps=328');
+      onLine(`ST state=${s[0]} mac=${mac} name="${name}" rssi=${i?-55:'na'} a2dp=${s[1]} enc=${s[2]} linein=${s[3]}`); }, 500+i*700));
+  }
+  function tick(){
+    if(!meter) return; const t=(performance.now()-t0)/1000;
+    const base=-18+6*Math.sin(t*0.7)+3*Math.sin(t*2.3); const pk=base+4*Math.random(); const rms=base-8+Math.random();
+    const pre=(vals.get('preamp_db')||0), lim=vals.get('limiter_db'); let out=pk+pre+(vals.get('out_db')||0); let gr=0; if(vals.get('limiter_en')&&out>lim){gr=out-lim; out=lim;}
+    onLine(`M pk=${pk.toFixed(1)} rms=${rms.toFixed(1)} out=${out.toFixed(1)} gr=${gr.toFixed(1)} gate=1 clip=0 drop=0 ovf=0 bp=53 kbps=328 fill=-1`);
+  }
+  return {
+    start(){ t0=performance.now(); timers.push(setInterval(tick,200)); onLine('EVT BOOT fw=demo proto=1 final=0'); },
+    stop(){ timers.forEach(clearInterval); timers=[]; meter=0; },
+    rx
+  };
+})();
+$('btnDemo').onclick=async()=>{
+  S.demo=true; setConnUI(true,'DEMO (không có chip)'); Demo.start();
+};
+onState({state:'IDLE'});
+</script>
+</body>
+</html>
