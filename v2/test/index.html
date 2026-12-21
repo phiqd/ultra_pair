@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B2138">
+<title>iPair</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1B2138;--card:#1F2538;--deep:#151A2A;--line:#2A3150;--ink:#E6EAF5;--mut:#8C95B0;--sub:#B8C0D8;--g:#2EE06A;--t:#0E8FA6;--lab:#8FB4FF;--bad:#FF8FA0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:440px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+#scrApp{min-height:0}
+#appBody{flex:1;min-height:0;overflow-y:auto;padding:10px 16px 10px;display:flex;flex-direction:column}
+#tabListen{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#volKnob{width:var(--vk);height:var(--vk)}
+:root{--vk:clamp(100px,calc(100dvh - 690px),250px)}
+#presets{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}#presets::-webkit-scrollbar{display:none}
+.pc{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:13px;font-weight:600;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.pc.on{border-color:var(--g);color:var(--g);background:#0E3A24}
+.pc.add{color:var(--lab);border-style:dashed}
+#knobs .kb svg{width:clamp(48px,8.5dvh,64px);height:clamp(48px,8.5dvh,64px)}
+.hidden{display:none!important}
+.card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px}
+.lab{font-size:14px;font-weight:600;letter-spacing:1px;color:var(--lab)}
+.muted{color:var(--mut)}
+.btn{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600}
+.btn.pri{background:var(--t);border-color:var(--t);color:#fff}
+.btn.bad{color:var(--bad);border-color:#4A2A35}
+.btn.sm{padding:10px 14px;font-size:14px;border-radius:12px}
+.tg{width:44px;height:24px;border-radius:12px;background:#3A4260;position:relative;display:inline-block;transition:background .15s}
+.tg i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--g)}.tg.on i{left:23px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;background:#121726;box-shadow:inset 0 2px 4px #0006;outline:none;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3A4260,#1A1F30);border:2px solid var(--g);box-shadow:0 0 8px #2EE06A88}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#2A3150;border:2px solid var(--g)}
+.knob{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.tabs{position:sticky;bottom:0;margin:0 16px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-radius:18px;border:1px solid var(--line);background:var(--deep)}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 0;border-radius:13px;border:none;background:none;color:var(--sub);font-size:15px;font-weight:600}
+.tabs button.on{background:var(--t);color:#fff}
+.stat{padding:10px;border-radius:12px;background:var(--deep)}
+.stat b{display:block;font-size:15px;margin-top:2px}
+.stat span{font-size:11px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0B0F1A;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#scan{position:fixed;inset:0;z-index:25;background:#070A12E6;display:flex;align-items:flex-end;justify-content:center}
+#scan .sheet{width:min(440px,100%);max-height:88dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px;box-shadow:0 -10px 40px #000c}
+.radar{position:relative;width:120px;height:120px;margin:6px auto 10px}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--g);opacity:0}
+.radar.on i{animation:ping 2.4s ease-out infinite}.radar.on i:nth-child(2){animation-delay:.8s}.radar.on i:nth-child(3){animation-delay:1.6s}
+@keyframes ping{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
+.radar b{position:absolute;inset:38px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2E3554,#151A2A);border:2px solid var(--g);box-shadow:0 0 14px #2EE06A88;display:flex;align-items:center;justify-content:center}
+.dv{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--deep);text-align:left}
+.dv:active{border-color:var(--g)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:16px}.bars span{width:4px;border-radius:1px;background:#3A4260}.bars span.on{background:var(--g)}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--t);color:#fff;font-style:normal;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.lang{display:flex;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--deep)}
+.lang button{padding:5px 8px;border-radius:7px;border:none;background:none;font-size:11px;font-weight:700;color:var(--sub)}
+.lang button.on{background:var(--t);color:#fff}
+.row{display:flex;align-items:center;gap:8px}
+.btn:disabled{opacity:.4}
+.us{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);color:var(--mut);font-style:normal;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.us.run{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #2EE06A88}.us.ok{background:var(--g);border-color:var(--g);color:#0B0F1A}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ======== màn hình kết nối ======== -->
+<section id="scrConnect" style="padding:48px 24px 32px;display:flex;flex-direction:column;flex:1">
+  <div class="row"><span class="lab" style="flex:1;letter-spacing:3px;text-transform:none">iPair</span><div class="lang"><button data-lang="vi" class="on">VI</button><button data-lang="en">EN</button></div></div>
+  <h1 style="margin:8px 0 0;font-size:30px;line-height:1.15" data-t="cTitle">Kết nối với iPair của bạn</h1>
+  <div style="display:flex;justify-content:center;margin:32px 0">
+    <svg width="160" height="160" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="86" fill="none" stroke="#2A3150" stroke-width="2"/><circle cx="90" cy="90" r="62" fill="none" stroke="#2A3150" stroke-width="2"/><circle cx="90" cy="90" r="38" fill="#123A26"/><path d="M80 72l22 18-11 9V63l11 9-22 18" fill="none" stroke="#2EE06A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div class="step"><i>1</i><div data-t="s1">Cắm iPair vào iPod.</div></div>
+    <div class="step"><i>2</i><div data-t="s2">Đè nút trên iPair 6 giây tới khi đèn nháy 3 lần.</div></div>
+    <div class="step"><i>3</i><div data-t="s3">Bấm Tìm thiết bị và chọn “iPair - xxxx”.</div></div>
+  </div>
+  <div style="flex:1;min-height:24px"></div>
+  <button id="btnFind" class="btn pri" style="padding:18px;font-size:17px" data-t="find">Tìm thiết bị</button>
+  <button id="btnDemo" class="btn" style="margin-top:10px;background:none;border:none;color:var(--sub);font-size:14px" data-t="demo">Xem thử không cần thiết bị</button>
+  <div id="support" class="muted" style="text-align:center;font-size:13px;margin-top:8px" data-t="noPair">Không cần ghép trong cài đặt Bluetooth của điện thoại.</div>
+</section>
+
+<!-- ======== app ======== -->
+<section id="scrApp" class="hidden" style="display:flex;flex-direction:column;flex:1">
+  <div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:8px">
+    <div class="row">
+      <span id="brandApp" class="lab" style="flex:1;letter-spacing:3px;font-size:13px;text-transform:none">iPair</span>
+      <div class="lang"><button data-lang="vi" class="on">VI</button><button data-lang="en">EN</button></div>
+    </div>
+    <button id="spkCard" class="row" style="padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:left;gap:12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>
+      <span style="flex:1;min-width:0"><span id="hSpk" style="display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</span><span id="hState" style="display:block;font-size:12px;margin-top:2px" class="muted">—</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C95B0" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="row" style="padding:0 4px;font-size:12px;color:var(--sub)">
+      <span id="ipodDot" style="width:8px;height:8px;border-radius:50%;background:#3A4260;flex:none"></span><span id="ipodTxt">—</span>
+    </div>
+  </div>
+
+  <div id="appBody">
+    <!-- Nghe -->
+    <div id="tabListen">
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div id="volKnob" class="knob" style="position:relative" role="slider" aria-label="Âm lượng" tabindex="0">
+          <svg width="100%" height="100%" viewBox="0 0 250 250" aria-hidden="true">
+            <defs><radialGradient id="kb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#2E3554"/><stop offset="1" stop-color="#151A2A"/></radialGradient></defs>
+            <circle cx="125" cy="125" r="108" fill="none" stroke="#0F1320" stroke-width="20" stroke-linecap="round" stroke-dasharray="509 679" transform="rotate(135 125 125)"/>
+            <circle id="volArc" cx="125" cy="125" r="108" fill="none" stroke="#2EE06A" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 679" transform="rotate(135 125 125)" style="filter:drop-shadow(0 0 8px #2EE06A)"/>
+            <circle cx="125" cy="125" r="88" fill="#10141F"/>
+            <circle cx="125" cy="125" r="78" fill="url(#kb)" stroke="#3A4260" stroke-width="2"/>
+            <circle id="volDot" cx="125" cy="125" r="6" fill="#fff"/>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+            <div id="volNum" style="font-size:clamp(30px,calc(var(--vk)*.21),52px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums">—</div>
+            <div id="volMaxT" class="muted" style="font-size:12px;margin-top:4px">/ —</div>
+          </div>
+        </div>
+        <div class="row" style="gap:18px;margin-top:2px">
+          <button id="volDn" aria-label="Giảm âm lượng" style="width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px">−</button>
+          <div style="font-size:13px;font-weight:600;letter-spacing:4px;color:var(--sub)" data-t="vol">ÂM LƯỢNG</div>
+          <button id="volUp" aria-label="Tăng âm lượng" style="width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="dspBtn" class="row" style="gap:10px;padding:8px 12px 8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600">DSP <span id="dspTg" class="tg"><i></i></span></button>
+        <div style="flex:1"></div>
+        <button id="eqDef" class="btn sm" data-t="def">Mặc định</button>
+        <button id="eqSave" class="btn sm pri" data-t="save">Lưu</button>
+      </div>
+      <div id="eqBox" style="padding:10px 10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--deep)">
+        <svg id="chart" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg>
+      </div>
+      <div id="presets" role="toolbar" aria-label="Preset EQ"></div>
+      <div id="knobs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px"></div>
+      <div id="fine" class="hidden" style="position:fixed;inset:0;z-index:20;background:#070A12D9;display:flex;align-items:center;justify-content:center;padding:16px">
+        <div class="card" style="width:min(408px,100%);padding:14px;box-shadow:0 12px 40px #000c">
+          <div id="fineLbl" class="lab" style="margin-bottom:10px"></div>
+          <div style="padding:8px 8px 4px;border-radius:14px;border:1px solid var(--line);background:var(--deep)"><svg id="chartBig" width="100%" viewBox="0 0 336 110" role="img" aria-label="Biểu đồ EQ"></svg></div>
+          <div id="freqRow" class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="freq">TẦN SỐ</span><span id="fineHz" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+          <input id="fineFreq" type="range" min="0" max="300" step="1" aria-label="Tần số">
+          <div class="row" style="margin:16px 0 8px"><span class="lab" style="flex:1" data-t="gain">ĐỘ LỢI (dB)</span><span id="fineVal" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+          <input id="fineRange" type="range" min="-12" max="12" step="0.5" aria-label="Chỉnh mịn">
+          <button id="fineOk" class="btn pri" style="width:100%;margin-top:16px;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span data-t="apply">Áp dụng</span></button>
+        </div>
+      </div>
+      <div class="muted hidden" style="text-align:center;font-size:12px;margin-top:10px" data-t="knobHint">Xoay núm để chỉnh · chạm để chỉnh mịn</div>
+    </div>
+
+    <!-- Loa -->
+    <div id="tabSpeaker" class="hidden">
+      <div class="card">
+        <div class="lab" data-t="spkNow">LOA ĐANG KẾT NỐI</div>
+        <div id="sName" style="font-size:20px;font-weight:700;margin-top:6px">—</div>
+        <div id="sMac" class="muted" style="font-size:12px;margin-top:2px"></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+          <div class="stat"><span>Codec</span><b id="sCodec">—</b></div>
+          <div class="stat"><span data-t="rate">Tốc độ</span><b id="sRate">—</b></div>
+          <div class="stat"><span data-t="sig">Sóng</span><b id="sSig">—</b></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+        <button id="bPair" class="btn pri" data-t="pair">Ghép loa / tai nghe mới</button>
+        <button id="bConn" class="btn" data-t="reconn">Nối lại loa đã lưu</button>
+        <button id="bDisc" class="btn" data-t="disc">Ngắt kết nối</button>
+        <button id="bForget" class="btn bad" data-t="forget">Quên loa đã lưu</button>
+      </div>
+      <p class="muted" style="margin:14px 4px 0;font-size:13px;line-height:1.5" data-t="pairTip">Mẹo: đè nút trên iPair 3 giây cũng ghép được loa mới.</p>
+    </div>
+
+    <!-- Cài đặt -->
+    <div id="tabSettings" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div id="ldCard" class="card hidden">
+        <div class="row" style="gap:12px">
+          <div style="flex:1"><div class="lab">LOUDNESS</div><div style="font-size:13px;color:var(--sub);margin-top:4px;line-height:1.45" data-t="ldD">Tăng bass và treble khi nghe nhỏ, tự giảm khi mở to.</div></div>
+          <button id="ldBtn" aria-label="Loudness" style="border:none;background:none;padding:4px"><span id="ldTg" class="tg"><i></i></span></button>
+        </div>
+        <div class="row" style="margin-top:14px"><span class="muted" style="flex:1;font-size:13px" data-t="ldAmt">Mức mạnh</span><span id="ldVal" style="color:var(--g);font-variant-numeric:tabular-nums">—</span></div>
+        <input id="ldRange" type="range" min="0" max="12" step="0.5" style="margin-top:10px" aria-label="Mức loudness">
+        <div class="muted" style="font-size:12px;margin-top:10px;line-height:1.45" data-t="ldNote">Khi bật, tiếng có thể nhỏ đi một chút để chừa chỗ cho bass, tránh vỡ tiếng. Cần bật DSP.</div>
+      </div>
+      <div class="card">
+        <div class="row" style="align-items:flex-start;gap:12px">
+          <div style="flex:1"><div class="lab" data-t="autoOff">TỰ TẮT</div><div style="font-size:13px;color:var(--sub);margin-top:4px;line-height:1.45" data-t="autoOffD">Tắt khi không có nhạc hoặc không có loa. Nhấn nút trên iPair để bật lại.</div></div>
+          <div id="offTxt" style="font-size:20px;font-weight:700;color:var(--g);white-space:nowrap">—</div>
+        </div>
+        <input id="offRange" type="range" min="0" max="30" step="1" style="margin-top:16px" aria-label="Phút tự tắt">
+        <div class="row muted" style="justify-content:space-between;font-size:11px;margin-top:6px"><span data-t="never">Không tắt</span><span id="offMaxT">30 phút</span></div>
+      </div>
+      <div class="card">
+        <div class="row" style="gap:12px">
+          <div style="flex:1"><div class="lab">FIRMWARE</div><div id="fwTxt" style="font-size:13px;color:var(--sub);margin-top:4px">—</div></div>
+          <label id="otaLbl" class="btn sm pri" style="display:inline-block"><span data-t="update">Cập nhật</span><input id="otaFile" type="file" accept=".bin" style="display:none"></label>
+        </div>
+        <div id="otaBox" class="hidden" style="margin-top:14px">
+          <div style="height:10px;border-radius:5px;background:#121726;overflow:hidden"><div id="otaBar" style="height:100%;width:0;background:var(--g);box-shadow:0 0 8px #2EE06A"></div></div>
+          <div class="row" style="margin-top:6px"><span id="otaMsg" class="muted" style="flex:1;font-size:12px"></span><button id="otaStop" class="btn sm" style="padding:6px 10px">Hủy</button></div>
+        </div>
+      </div>
+      <div class="card" style="padding:6px 18px;font-size:14px">
+        <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><span class="muted" style="flex:1" data-t="dev">Thiết bị</span><span id="iDev">—</span></div>
+        <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><span class="muted" style="flex:1">iPod</span><span id="iIpod">—</span></div>
+        <div class="row" style="padding:12px 0"><span class="muted" style="flex:1" data-t="leave">Ngắt app</span><button id="bLeave" class="btn sm" data-t="leaveB">Ngắt</button></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="Listen" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span data-t="tListen">Nghe</span></button>
+    <button data-tab="Speaker"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M3 18a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2zm18 0a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/></svg><span data-t="tSpk">Loa</span></button>
+    <button data-tab="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"/></svg><span data-t="tSet">Cài đặt</span></button>
+  </nav>
+</section>
+</div>
+<div id="scan" class="hidden" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <div class="sheet">
+    <div class="row"><span id="scanTitle" class="lab" style="flex:1" data-t="scanT">TÌM LOA / TAI NGHE</span><button id="scanClose" class="btn sm" data-t="close">Đóng</button></div>
+    <div id="radar" class="radar on"><i></i><i></i><i></i><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2EE06A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></b></div>
+    <div id="scanMsg" class="muted" style="text-align:center;font-size:13px;margin-bottom:12px">—</div>
+    <div id="scanList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+    <button id="scanAgain" class="btn" style="margin-top:12px" data-t="again">Quét lại</button>
+  </div>
+</div>
+<div id="upd" class="hidden" role="dialog" aria-modal="true" aria-labelledby="updT" style="position:fixed;inset:0;z-index:30;background:#070A12EE;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:min(408px,100%);display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 40px #000c">
+    <div class="row"><span id="updT" class="lab" style="flex:1">CẬP NHẬT FIRMWARE</span><span id="updDev" class="muted" style="font-size:12px"></span></div>
+    <div id="updLead" style="font-size:14px;color:var(--sub);line-height:1.5"></div>
+    <label id="updPick" class="row" style="gap:12px;padding:12px;border-radius:14px;border:1px dashed var(--line);background:var(--deep);cursor:pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+      <span style="flex:1;min-width:0"><span id="updFile" style="display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chọn file .ufw</span><span id="updSize" class="muted" style="display:block;font-size:12px;margin-top:2px"></span></span>
+      <input id="updIn" type="file" accept=".ufw" style="display:none">
+    </label>
+    <div id="updSteps" style="display:flex;flex-direction:column;gap:8px">
+      <div class="row" style="gap:10px"><i id="updS1" class="us">1</i><span id="updS1t" style="flex:1;font-size:14px">Chuẩn bị (nạp trình cập nhật)</span></div>
+      <div class="row" style="gap:10px"><i id="updS2" class="us">2</i><span id="updS2t" style="flex:1;font-size:14px">Cập nhật firmware</span></div>
+    </div>
+    <div id="updProg" class="hidden">
+      <div style="height:10px;border-radius:5px;background:#121726;overflow:hidden"><div id="updBar" style="height:100%;width:0;background:var(--g);box-shadow:0 0 8px #2EE06A;transition:width .2s"></div></div>
+      <div class="row" style="margin-top:6px;font-size:12px"><span id="updMsg" class="muted" style="flex:1"></span><span id="updPct" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
+    </div>
+    <div id="updWarn" style="font-size:12px;line-height:1.5;color:#F5C451;padding:10px 12px;border-radius:12px;background:#2A2412;border:1px solid #4A3E1A">Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.</div>
+    <div class="row" style="gap:10px"><button id="updClose" class="btn" style="flex:1">Đóng</button><button id="updGo" class="btn pri" style="flex:2">Bắt đầu</button></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $=id=>document.getElementById(id);
+const FQ0=[80,250,1000,4000,10000];
+const fmtHz=f=>f>=1000?(Math.round(f/100)/10).toString().replace(/\.0$/,'')+' kHz':Math.round(f)+' Hz';
+const f2v=f=>Math.round(300*Math.log10(Math.max(20,Math.min(20000,f))/20)/3), v2f=v=>Math.round(20*Math.pow(10,3*v/300));
+const S={link:null,st:{},vol:0,volMax:32,eq:[0,0,0,0,0],fq:FQ0.slice(),dsp:1,off:600,offMax:1800,fw:'—',lang:'vi',fine:-1};
+
+/* ---------- ngôn ngữ ---------- */
+const EN={ldNote:'When on, the sound may get slightly quieter to leave room for bass and avoid distortion. Needs DSP on.',ldD:'Boosts bass and treble at low volume, fades out as you turn it up.',ldAmt:'Strength',scanT:'FIND SPEAKER / HEADPHONES',close:'Close',again:'Scan again',freq:'FREQUENCY',gain:'GAIN (dB)',apply:'Apply',cTitle:'Connect to your iPair',s1:'Plug iPair into your iPod.',s2:'Hold the iPair button for 6 s until the light blinks 3 times.',s3:'Tap Find device and choose “iPair - xxxx”.',find:'Find device',demo:'Try without a device',noPair:'No need to pair in your phone’s Bluetooth settings.',vol:'VOLUME',def:'Default',save:'Save',knobHint:'Turn a knob to adjust · tap for fine control',spkNow:'CONNECTED SPEAKER',rate:'Bitrate',sig:'Signal',pair:'Pair new speaker / headphones',reconn:'Reconnect saved speaker',disc:'Disconnect',forget:'Forget saved speaker',pairTip:'Tip: holding the iPair button for 3 s also pairs a new speaker.',autoOff:'AUTO OFF',autoOffD:'Turns off when there is no music or no speaker. Press the iPair button to turn it back on.',never:'Never',update:'Update',dev:'Device',leave:'App link',leaveB:'Disconnect',tListen:'Listen',tSpk:'Speaker',tSet:'Settings'};
+const VI={}; document.querySelectorAll('[data-t]').forEach(e=>VI[e.dataset.t]=e.textContent);
+const PN=t=>(S.prod&&S.prod!=='iPair')?String(t).replace(/\biPair\b(?! Pro)/g,S.prod):t;
+const tr=(vi,en)=>PN(S.lang==='en'?en:vi);
+function setLang(l){ S.lang=l; try{localStorage.setItem('up_lang',l)}catch(e){}
+  document.documentElement.lang=l; document.querySelectorAll('[data-t]').forEach(e=>{ const k=e.dataset.t; let t=(l==='en'?EN[k]:VI[k])||e.textContent; if(!e.closest('#scrConnect')) t=PN(t); e.textContent=t; });
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===l)); renderAll(); }
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+
+let toastT; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
+function kv(s){ const o={}; const re=/(\w+)=("([^"]*)"|\S+)/g; let m; while((m=re.exec(s))) o[m[1]]=m[3]!==undefined?m[3]:m[2]; return o; }
+const buzz=()=>{ try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} };
+
+/* ---------- núm xoay ---------- */
+const ang=f=>(135+270*f)*Math.PI/180;
+function knobDrag(el,frac,set,onTap){
+  let on=false,last=null,moved=false,sx=0,sy=0;
+  const upd=ev=>{ const r=el.getBoundingClientRect(); let a=Math.atan2(ev.clientY-(r.top+r.height/2),ev.clientX-(r.left+r.width/2))*180/Math.PI; a=(a+360)%360; let rel=(a-135+360)%360; if(rel>270) rel=rel>315?0:270; const v=set(rel/270,true); if(v!==last){ if(last!==null) buzz(); last=v; } };
+  el.addEventListener('pointerdown',ev=>{ on=true; moved=false; sx=ev.clientX; sy=ev.clientY; last=null; try{el.setPointerCapture(ev.pointerId)}catch(e){} ev.preventDefault(); });
+  el.addEventListener('pointermove',ev=>{ if(!on) return; if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return; moved=true; upd(ev); });
+  const end=()=>{ if(!on) return; on=false; if(!moved && onTap) onTap(); else set(null,false); };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+}
+// âm lượng
+function drawVol(){ const f=S.volMax?S.vol/S.volMax:0, a=ang(f);
+  $('volArc').setAttribute('stroke-dasharray',Math.round(509*f)+' 679');
+  $('volDot').setAttribute('cx',(125+64*Math.cos(a)).toFixed(1)); $('volDot').setAttribute('cy',(125+64*Math.sin(a)).toFixed(1));
+  $('volNum').textContent=S.link?S.vol:'—'; $('volMaxT').textContent='/ '+S.volMax; }
+let volT=null;
+function setVol(v){ v=Math.max(0,Math.min(S.volMax,v)); if(v===S.vol) return v; S.vol=v; drawVol(); clearTimeout(volT); volT=setTimeout(()=>send('VOL '+S.vol),120); return v; }
+knobDrag($('volKnob'),null,(f,live)=>f===null?S.vol:setVol(Math.round(f*S.volMax)));
+$('volUp').onclick=()=>{ setVol(S.vol+1); buzz(); }; $('volDn').onclick=()=>{ setVol(S.vol-1); buzz(); };
+// EQ
+const eqT=[null,null,null,null,null];
+function setBand(i,v,sendIt=true){ v=Math.max(-12,Math.min(12,Math.round(v*2)/2)); if(v===S.eq[i]) return v; S.eq[i]=v; drawEq(); if(sendIt){ clearTimeout(eqT[i]); eqT[i]=setTimeout(()=>send('SET eq'+(i+1)+'_g '+S.eq[i]),120); } return v; }
+(function buildKnobs(){ const box=$('knobs');
+  FQ0.forEach((f,i)=>{ const d=document.createElement('div'); d.className='kb'; d.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
+    d.innerHTML=`<svg class="knob" width="64" height="64" viewBox="0 0 64 64" role="slider" aria-label="${fmtHz(S.fq[i])}"><circle cx="32" cy="32" r="27" fill="none" stroke="#0F1320" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(135 32 32)"/><circle class="arc" cx="32" cy="32" r="27" fill="none" stroke="#2EE06A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(135 32 32)" style="filter:drop-shadow(0 0 4px #2EE06A)"/><circle cx="32" cy="32" r="20" fill="url(#kb)" stroke="#3A4260" stroke-width="1.5"/><line class="ptr" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><button class="fl" style="border:none;background:none;padding:2px 4px;font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--sub);white-space:nowrap">${fmtHz(S.fq[i])}</button><span class="v muted" style="font-size:11px;font-variant-numeric:tabular-nums">0 dB</span>`;
+    box.appendChild(d);
+    knobDrag(d.querySelector('svg'),null,(fr,live)=>fr===null?S.eq[i]:setBand(i,fr*24-12),()=>{ S.fine=S.fine===i?-1:i; drawEq(); });
+    d.querySelector('.fl').onclick=()=>{ S.fine=i; drawEq(); };
+  }); })();
+function drawEq(){
+  const W=336,H=110, lx=f=>W*(Math.log10(f)-1.3)/3, ly=db=>55-db*37/12;
+  const g=f=>!S.dsp?0:S.eq.reduce((a,v,i)=>{const d=Math.log2(f/S.fq[i]);return a+v*Math.exp(-d*d/1.1);},0);
+  let p=[]; for(let k=0;k<=60;k++){ const f=Math.pow(10,1.3+3*k/60); p.push(lx(f).toFixed(1)+' '+ly(Math.max(-12,Math.min(12,g(f)))).toFixed(1)); }
+  const line='M'+p.join(' L');
+  const svgChart=`<line x1="0" y1="55" x2="336" y2="55" stroke="#2A3150"/><line x1="0" y1="18" x2="336" y2="18" stroke="#20263A" stroke-dasharray="3 4"/><line x1="0" y1="92" x2="336" y2="92" stroke="#20263A" stroke-dasharray="3 4"/><path d="${line} L336 55 L0 55 Z" fill="#2EE06A" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#2EE06A" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #2EE06A)"/>`+S.fq.map((f,i)=>`<circle cx="${lx(f).toFixed(1)}" cy="${ly(S.dsp?S.eq[i]:0).toFixed(1)}" r="4" fill="#fff"/>`).join('')+`<text x="2" y="14" fill="#8C95B0" font-size="10">+12 dB</text><text x="2" y="106" fill="#8C95B0" font-size="10">−12 dB</text>`; $('chart').innerHTML=svgChart; $('chartBig').innerHTML=svgChart+(S.fine>=0?`<circle cx="${lx(S.fq[S.fine]).toFixed(1)}" cy="${ly(S.dsp?S.eq[S.fine]:0).toFixed(1)}" r="8" fill="none" stroke="#2EE06A" stroke-width="2"/>`:'');
+  [...$('knobs').children].forEach((d,i)=>{ const v=S.eq[i], f=(v+12)/24, a=ang(f), l=d.querySelector('.ptr');
+    d.querySelector('.arc').setAttribute('stroke-dasharray',Math.round(127*f)+' 170');
+    l.setAttribute('x1',(32+8*Math.cos(a)).toFixed(1)); l.setAttribute('y1',(32+8*Math.sin(a)).toFixed(1)); l.setAttribute('x2',(32+16*Math.cos(a)).toFixed(1)); l.setAttribute('y2',(32+16*Math.sin(a)).toFixed(1));
+    d.querySelector('.v').textContent=(v>0?'+':'')+v+' dB'; d.querySelector('.fl').textContent=fmtHz(S.fq[i]); d.querySelector('svg').setAttribute('aria-valuetext',v+' dB'); });
+  $('knobs').style.opacity=$('eqBox').style.opacity=S.dsp?1:.4; if(typeof drawPresets==='function') drawPresets();
+  $('dspTg').classList.toggle('on',!!S.dsp); $('dspBtn').style.borderColor=S.dsp?'var(--g)':'var(--line)';
+  $('fine').classList.toggle('hidden',S.fine<0);
+  { const fOk=S.eqf||S.link==='demo'; $('freqRow').classList.toggle('hidden',!fOk); $('fineFreq').classList.toggle('hidden',!fOk); }
+  if(S.fine>=0){ $('fineLbl').textContent=tr('BĂNG ','BAND ')+(S.fine+1); $('fineHz').textContent=fmtHz(S.fq[S.fine]); $('fineFreq').value=f2v(S.fq[S.fine]); $('fineVal').textContent=(S.eq[S.fine]>0?'+':'')+S.eq[S.fine]+' dB'; $('fineRange').value=S.eq[S.fine]; }
+}
+let lastFine=null,lastFreq=null;
+$('fineRange').oninput=e=>{ const v=setBand(S.fine,+e.target.value); if(v!==lastFine){ lastFine=v; buzz(); } };
+const fqT=[null,null,null,null,null];
+$('fineFreq').oninput=e=>{ const i=S.fine; if(i<0) return; const v=+e.target.value; if(v!==lastFreq){ lastFreq=v; buzz(); } const f=v2f(v); if(f===S.fq[i]) return; S.fq[i]=f; drawEq(); clearTimeout(fqT[i]); fqT[i]=setTimeout(()=>{ fqT[i]=null; S.freqTry=Date.now(); send('SET eq'+(i+1)+'_f '+S.fq[i]); },150); };
+$('fineOk').onclick=()=>{ S.fine=-1; drawEq(); };
+$('fine').addEventListener('pointerdown',e=>{ if(e.target===$('fine')){ S.fine=-1; drawEq(); } });
+$('dspBtn').onclick=()=>{ S.dsp=S.dsp?0:1; drawEq(); send('SET eq_en '+S.dsp); };
+$('eqDef').onclick=()=>{ if(!confirm(tr('Đưa EQ về mặc định (0 dB)?','Reset EQ to default (0 dB)?'))) return; S.eq=[0,0,0,0,0]; if(S.eqf) S.fq=FQ0.slice(); drawEq(); send('EQRESET'); setTimeout(()=>send('GET'),400); };
+$('eqSave').onclick=()=>{ send('SAVE'); S.waitSave=true; };
+
+/* ---------- trạng thái ---------- */
+const STN={A2DP:['Đang phát','Playing'],ACL:['Đang nối','Connecting'],PAGING:['Đang gọi loa','Calling speaker'],SEARCH:['Đang tìm loa','Searching'],WAIT_IN:['Chờ loa','Waiting for speaker'],IDLE:['Chưa nối loa','No speaker'],HOLD:['Đã ngắt','Disconnected']};
+function renderAll(){ if(typeof drawLd==='function') drawLd();
+  const k=S.st, st=k.state||'', ok=st==='A2DP', nm=(k.name&&k.name!=='-')?k.name:'';
+  $('hSpk').textContent=nm||tr('Chưa có loa','No speaker'); $('sName').textContent=nm||'—'; $('sMac').textContent=k.mac&&k.mac!=='-'?k.mac:'';
+  const sn=STN[st]?tr(...STN[st]):(st||'—');
+  $('hState').textContent=sn+(ok&&S.codec?' · '+S.codec:''); $('hState').style.color=ok?'var(--g)':(st==='ACL'||st==='PAGING'||st==='SEARCH'?'#F5C451':'var(--mut)');
+  const ip=k.ipod, ipOk=ip==='NEW'||ip==='SILENT';
+  $('ipodDot').style.background=ipOk?'var(--g)':'#3A4260'; $('ipodDot').style.boxShadow=ipOk?'0 0 6px #2EE06A':'none';
+  $('ipodTxt').textContent=ipOk?tr('iPod đã kết nối · chỉnh âm lượng bằng núm bên dưới','iPod connected · use the knob below for volume'):tr('Chưa nhận iPod','iPod not detected');
+  $('iIpod').textContent=ipOk?tr('Đã nhận','Connected'):tr('Chưa nhận','Not detected');
+  $('sCodec').textContent=S.codec||'—'; $('sRate').textContent=S.kbps?S.kbps+' kbps':'—';
+  const r=parseInt(k.rssi); $('sSig').textContent=isNaN(r)?'—':(r>-60?tr('Tốt','Good'):r>-75?tr('Khá','Fair'):tr('Yếu','Weak'));
+  $('fwTxt').textContent=S.fw; $('otaLbl').classList.toggle('hidden',S.ota!=='rcsp'&&S.link!=='demo'&&(/-1M/.test(S.fw||'')||!!S.noOta)); $('iDev').textContent=S.devName||'—';
+  const m=Math.round(S.off/60); $('offTxt').textContent=S.off? m+' '+tr('phút','min') : tr('Không','Never');
+  $('offRange').max=Math.floor(S.offMax/60); $('offRange').value=m; $('offMaxT').textContent=Math.floor(S.offMax/60)+' '+tr('phút','min');
+  drawVol(); drawEq();
+}
+let offT,lastOff=null; $('offRange').oninput=e=>{ if(+e.target.value!==lastOff){ lastOff=+e.target.value; buzz(); } S.off=(+e.target.value)*60; renderAll(); clearTimeout(offT); offT=setTimeout(()=>send('SET auto_off '+S.off),300); };
+
+/* ---------- tab ---------- */
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){ ['Listen','Speaker','Settings'].forEach(x=>$('tab'+x).classList.toggle('hidden',x!==t)); document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); }
+$('spkCard').onclick=()=>showTab('Speaker');
+/* ---------- preset EQ ---------- */
+const PRE=[{id:'flat',vi:'Phẳng',en:'Flat',g:[0,0,0,0,0]},{id:'bass',vi:'Bass',en:'Bass',g:[6,3.5,0,0,0.5]},{id:'vocal',vi:'Giọng hát',en:'Vocal',g:[-2,-0.5,3,2.5,0.5]},{id:'rock',vi:'Rock',en:'Rock',g:[4,1.5,-1,2,4]},{id:'classic',vi:'Cổ điển',en:'Classical',g:[2.5,0.5,0,1,3]}];
+let myPre=[]; try{ myPre=JSON.parse(localStorage.getItem('up_presets')||'[]'); }catch(e){}
+const samePre=p=>p.g.every((v,i)=>Math.abs(v-S.eq[i])<0.01)&&(!p.f||p.f.every((f,i)=>Math.abs(f-S.fq[i])<1))&&(p.f||!S.eqf||S.fq.every((f,i)=>f===FQ0[i]));
+function drawPresets(){ const all=PRE.map(p=>({...p,name:tr(p.vi,p.en)})).concat(myPre.map((p,i)=>({...p,my:i})));
+  $('presets').innerHTML=all.map((p,k)=>`<button class="pc${samePre(p)?' on':''}" data-k="${k}">${esc(p.name)}</button>`).join('')+`<button class="pc add" id="preAdd">＋ ${tr('Lưu kiểu này','Save this')}</button>`;
+  $('presets').querySelectorAll('.pc[data-k]').forEach(b=>{ const p=all[+b.dataset.k]; let t=null,long=false;
+    b.onpointerdown=()=>{ long=false; if(p.my!==undefined) t=setTimeout(()=>{ long=true; buzz(); if(confirm(tr('Xoá kiểu "','Delete preset "')+p.name+'"?')){ myPre.splice(p.my,1); savePre(); drawPresets(); } },650); };
+    b.onpointerup=b.onpointerleave=()=>clearTimeout(t);
+    b.onclick=()=>{ if(!long) applyPre(p); }; });
+  $('preAdd').onclick=()=>{ const n=(prompt(tr('Tên kiểu EQ mới:','Name for the new preset:'),tr('Của tôi ','Mine ')+(myPre.length+1))||'').trim().slice(0,16); if(!n) return; myPre.push({name:n,g:S.eq.slice(),f:S.fq.slice()}); savePre(); drawPresets(); toast(tr('Đã lưu kiểu ','Saved preset ')+n); }; }
+function savePre(){ try{ localStorage.setItem('up_presets',JSON.stringify(myPre)); }catch(e){} }
+function applyPre(p){ buzz(); if(!S.dsp){ S.dsp=1; send('SET eq_en 1'); }
+  const cmds=[]; p.g.forEach((v,i)=>{ S.eq[i]=v; cmds.push('SET eq'+(i+1)+'_g '+v); });
+  if(S.eqf||S.link==='demo'){ const f=p.f||FQ0; f.forEach((x,i)=>{ if(S.fq[i]!==x){ S.fq[i]=x; cmds.push('SET eq'+(i+1)+'_f '+x); } }); }
+  cmds.forEach((c,i)=>setTimeout(()=>send(c),i*60)); drawEq(); }
+/* ---------- loudness ---------- */
+let ldT=null,lastLd=null;
+function drawLd(){ const on=S.ld!==undefined||S.link==='demo'; $('ldCard').classList.toggle('hidden',!on); if(!on) return;
+  $('ldTg').classList.toggle('on',!!S.ldEn); $('ldRange').value=S.ldAmt??8; $('ldRange').disabled=!S.ldEn; $('ldRange').style.opacity=S.ldEn?1:.4; $('ldVal').textContent='+'+(S.ldAmt??8)+' dB'; }
+$('ldBtn').onclick=()=>{ S.ldEn=S.ldEn?0:1; buzz(); drawLd(); send('SET ld_en '+S.ldEn); };
+$('ldRange').oninput=e=>{ const v=+e.target.value; if(v!==lastLd){ lastLd=v; buzz(); } S.ldAmt=v; drawLd(); clearTimeout(ldT); ldT=setTimeout(()=>send('SET ld_db '+v),150); };
+/* ---------- quét loa ---------- */
+const KIND=[['Thiết bị','Device'],['Tai nghe','Headphones'],['Loa','Speaker'],['Xe hơi','Car']];
+const SC={open:false,own:false,devs:[],scanning:false,wait:0,waitT:null,picking:''};
+function bars(rssi){ const n=rssi>=-60?4:rssi>=-70?3:rssi>=-80?2:1; return '<span class="bars" aria-label="'+rssi+' dBm">'+[6,9,12,16].map((h,i)=>`<span style="height:${h}px" class="${i<n?'on':''}"></span>`).join('')+'</span>'; }
+function kIcon(k){ return k==1?'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>':k==3?'<path d="M5 17h14l-1.5-6h-11z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>':'<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7" r="1"/>'; }
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function drawScan(){ if(!SC.open) return;
+  $('radar').classList.toggle('on',SC.scanning||!!SC.picking);
+  $('scanMsg').textContent=SC.picking?tr('Đang nối ','Connecting ')+SC.picking+'…':SC.scanning?tr('Đang quét… đặt loa ở chế độ ghép','Scanning… put the speaker in pairing mode'):SC.devs.length?(tr('Chạm vào loa để ghép','Tap a device to pair')+(SC.wait>0?' · '+SC.wait+' s':'')):tr('Không thấy thiết bị nào','No device found');
+  const L=SC.devs.slice().sort((a,b)=>b.rssi-a.rssi);
+  $('scanList').innerHTML=L.map(d=>`<button class="dv" data-mac="${d.mac}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2" stroke-linecap="round" aria-hidden="true">${kIcon(d.kind)}</svg><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name||d.mac)}</span><span class="muted" style="display:block;font-size:11px">${tr(KIND[d.kind]?.[0]||'Thiết bị',KIND[d.kind]?.[1]||'Device')}${d.saved?' · '+tr('đã lưu','saved'):''}${d.name?' · '+d.mac:''}</span></span>${bars(d.rssi)}</button>`).join('');
+  $('scanList').querySelectorAll('.dv').forEach(b=>b.onclick=()=>{ if(SC.picking) return; const d=SC.devs.find(x=>x.mac===b.dataset.mac); SC.picking=d?(d.name||d.mac):b.dataset.mac; buzz(); send('PICK '+b.dataset.mac); drawScan(); });
+  $('scanAgain').disabled=SC.scanning||!!SC.picking; }
+function openScan(own){ SC.open=true; if(own) SC.own=true; $('scan').classList.remove('hidden'); drawScan(); }
+function closeScan(sendStop){ if(sendStop && (SC.own||SC.wait>0) && !SC.picking) send('FIND STOP'); SC.open=false; SC.own=false; SC.picking=''; clearInterval(SC.waitT); $('scan').classList.add('hidden'); }
+function startFind(){ SC.devs=[]; openScan(true); send('FIND'); }
+$('scanClose').onclick=()=>closeScan(true);
+$('scanAgain').onclick=()=>startFind();
+function onFind(ev,rest,q,raw){
+  if(ev==='START'){ SC.devs=[]; SC.scanning=true; SC.wait=0; if(!SC.open) openScan(false); }
+  else if(ev==='DEV'){ const d={mac:q.mac,rssi:+q.rssi||-99,kind:+q.kind||0,saved:q.saved==='1',name:q.name||''}; const i=SC.devs.findIndex(x=>x.mac===d.mac); if(i<0) SC.devs.push(d); else SC.devs[i]=Object.assign(SC.devs[i],d,{name:d.name||SC.devs[i].name}); if(!SC.open && SC.scanning) openScan(false); }
+  else if(ev==='DONE'){ SC.scanning=false; SC.wait=+q.wait_s||0; clearInterval(SC.waitT); if(SC.wait>0) SC.waitT=setInterval(()=>{ SC.wait=Math.max(0,SC.wait-1); drawScan(); if(!SC.wait) clearInterval(SC.waitT); },1000); }
+  else if(ev==='END'){ SC.scanning=false; if(q.why==='cancel'||q.why==='cmd'){ if(SC.open&&!SC.picking) toast(tr('Đã dừng quét','Scan stopped')); } }
+  else if(ev==='OK'){ toast(tr('Đã ghép ','Paired ')+(q.name||q.mac||'')); closeScan(false); send('STATUS'); }
+  else if(ev==='FAIL'){ SC.picking=''; toast(tr('Không nối được, quay lại loa cũ','Could not connect, back to the saved speaker')); }
+  drawScan(); }
+$('bPair').onclick=()=>{ if(S.find){ startFind(); return; } if(!confirm(tr('Ghép loa mới? Loa cũ sẽ được thay khi ghép xong.','Pair a new speaker? The saved one is replaced when pairing succeeds.'))) return; send('PAIR'); toast(tr('Đang tìm loa gần nhất…','Searching for the nearest speaker…')); };
+$('bConn').onclick=()=>{ send('CONNECT'); toast(tr('Đang nối lại loa…','Reconnecting…')); };
+$('bDisc').onclick=()=>send('DISCONNECT');
+$('bForget').onclick=()=>{ if(confirm(tr('Quên loa đã lưu?','Forget the saved speaker?'))) send('FORGET'); };
+
+/* ---------- dòng từ chip ---------- */
+function onLine(raw){
+  let line=raw.replace(/^(\[[0-9:.]+\]\s*)+/,'').replace(/\r/g,'').trim(); if(!line) return;
+  if(OTA.onLine(line)) return;
+  const sp=line.indexOf(' '), head=sp<0?line:line.slice(0,sp), rest=sp<0?'':line.slice(sp+1), k=kv(rest);
+  if(head==='ST'){ S.st=k; }
+  else if(head==='INFO'){ if(k.fw) S.fw=k.fw; if(k.ota) S.ota=k.ota; setProd(k.model); S.find=k.find==='1'; S.eqf=k.eqf==='1'; if(k.ld==='1'){ S.ld=1; } }
+  else if(head==='ERR'&&/^OTA/.test(rest)&&/single_bank/.test(rest)){ S.noOta=true; $('otaLbl').classList.add('hidden'); }
+  else if(head==='STAT'){ const sub=rest.split(' ')[0], q=kv(rest.slice(sub.length+1));
+    if(sub==='ui'||sub==='vol'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined) S.vol=+q.vol; }
+    if(sub==='codec'&&q.enc==='1'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
+    if(sub==='plab'&&q.auto_off!==undefined) S.off=+q.auto_off; }
+  else if(head==='P'){ const m=/^eq([1-5])_g$/.exec(k.name||''); if(m&&k.v!==undefined) S.eq[+m[1]-1]=+k.v; const mf=/^eq([1-5])_f$/.exec(k.name||''); if(mf&&k.v!==undefined&&!fqT[+mf[1]-1]) S.fq[+mf[1]-1]=+k.v;
+    if(k.name==='eq_en') S.dsp=+k.v?1:0; if(k.name==='ld_en'){ S.ld=1; S.ldEn=+k.v?1:0; } if(k.name==='ld_db'){ S.ld=1; S.ldAmt=+k.v; } if(k.name==='auto_off'){ S.off=+k.v; if(k.max) S.offMax=+k.max; } }
+  else if(head==='EVT'&&/^FIND /.test(rest)){ const sub=rest.split(' ')[1]; onFind(sub,rest,kv(rest.slice(5+sub.length+1))); }
+  else if(head==='EVT'){ const ev=rest.split(' ')[0], q=kv(rest.slice(ev.length+1));
+    if(ev==='ENC_ON'){ S.codec='SBC'; if(q.kbps) S.kbps=q.kbps; }
+    if(ev==='ENC_OFF'){ S.codec=''; S.kbps=''; }
+    if(ev==='VOL'||ev==='BT_VOL'){ if(q.max) S.volMax=+q.max; if(q.vol!==undefined && !volT) S.vol=+q.vol; }
+    if(ev==='CONNECTED') toast(tr('Đã nối ','Connected ')+(q.name||''));
+    if(ev==='PAIR'||ev==='PICK') toast(tr('Ghép: ','Pairing: ')+(q.name||q.mac||''));
+    if(ev==='POWER') toast(tr('iPair đang tắt','iPair is turning off')); }
+  else if(head==='OK'&&/^PICK/.test(rest)){ }
+  else if(head==='OK'&&/^FIND/.test(rest)){ if(k.join==='1') send('FIND LIST'); }
+  else if(head==='ERR'&&/^FIND/.test(rest)){ if(k.reason==='connected'){ if(confirm(tr('Ngắt loa đang nối để quét loa mới? Nếu không chọn loa nào, iPair sẽ nối lại loa cũ.','Disconnect the current speaker to scan? If you pick nothing, iPair reconnects the old one.'))){ SC.devs=[]; openScan(true); send('FIND DROP'); } else closeScan(false); } else if(k.reason==='busy'){ toast(tr('iPair đang bận nối loa, thử lại sau','iPair is busy connecting, try again')); closeScan(false); } else if(k.reason==='denied'){ closeScan(false); S.find=false; send('PAIR'); toast(tr('Firmware cũ: tự ghép loa mạnh nhất','Old firmware: pairing the strongest device')); } else { toast('Lỗi: '+rest); closeScan(false); } }
+  else if(head==='ERR'&&/^PICK/.test(rest)){ SC.picking=''; drawScan(); toast(tr('Không chọn được loa này','Could not pick this device')); }
+  else if(head==='OK'){ if(/^SAVE/.test(rest)){ toast(tr('Đã lưu vào iPair','Saved to iPair')); S.waitSave=false; } }
+  else if(head==='ERR'){ if(/^SAVE/.test(rest)) toast(tr('Firmware này chưa cho lưu qua BLE (cần bản mới)','This firmware cannot save over BLE yet')); else if(/denied/.test(rest)){ if(S.freqTry&&Date.now()-S.freqTry<2000){ S.freqTry=0; toast(tr('Chỉnh tần số cần firmware mới','Frequency needs newer firmware')); setTimeout(()=>send('GET'),300); } else toast(tr('Chức năng chưa mở cho app','Not available in the app')); } else toast('Lỗi: '+rest); }
+  if(volT && head!=='EVT') {} 
+  renderAll();
+}
+
+/* ---------- BLE ---------- */
+let dev=null, rx=null, buf='', q=[], busy=false, pingT=null;
+const enc=new TextEncoder(), dec=new TextDecoder();
+async function pump(){ if(busy) return; busy=true;
+  try{ while(q.length && rx){ const d=q.shift(); for(let i=0;i<d.length;i+=20){ const c=d.slice(i,i+20); if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c); } await new Promise(r=>setTimeout(r,15)); } }
+  catch(e){ toast(tr('Gửi lệnh lỗi','Send failed')); }
+  busy=false; if(volT){ volT=null; } }
+function send(cmd){ if(S.link==='demo'){ demo(cmd); return; } if(!rx||OTA.run||JLO.run) return; q.push(enc.encode(cmd+'\n')); pump(); }
+function onNotify(ev){ buf+=dec.decode(ev.target.value); let i; while((i=buf.search(/[\r\n]/))>=0){ const l=buf.slice(0,i); buf=buf.slice(i+1); onLine(l); } if(buf.length>4096) buf=''; }
+async function connect(){
+  if(!navigator.bluetooth){ toast(tr('Trình duyệt chưa hỗ trợ Bluetooth. Dùng Chrome (Android/máy tính) hoặc Bluefy (iPhone).','This browser has no Web Bluetooth. Use Chrome (Android/desktop) or Bluefy (iPhone).')); return; }
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'iPair'},{namePrefix:'ULTRA PAIR'}],optionalServices:[SVC,AE00]});
+    dev.addEventListener('gattserverdisconnected',()=>{ if(UPD.on) return; if(S.link==='ble'){ cleanup(); toast(tr('Đã ngắt kết nối','Disconnected')); } });
+    const srv=await dev.gatt.connect(); let svc=null; try{ svc=await srv.getPrimaryService(SVC); }catch(e){}
+    if(!svc){ let ae=null; try{ ae=await srv.getPrimaryService(AE00); }catch(e){} if(!ae) throw new Error(tr('không thấy dịch vụ iPair','iPair service not found')); S.devName=dev.name||''; UPD.dev=dev; UPD.open('resume'); return; }
+    rx=await svc.getCharacteristic(RXU); const tx=await svc.getCharacteristic(TXU);
+    await tx.startNotifications(); tx.addEventListener('characteristicvaluechanged',onNotify);
+    S.link='ble'; S.devName=dev.name||''; S.prod=null; S.prodFromModel=0; S.fw='—'; S.ota=''; UPD.dev=dev; setProd(); showApp(true);
+    send('INFO'); setTimeout(()=>send('GET'),300); setTimeout(()=>send('GET auto_off'),600); setTimeout(()=>send('STATUS'),900);
+    pingT=setInterval(()=>send('PING'),60000);
+  }catch(e){ if(e&&e.name!=='NotFoundError') toast(tr('Không kết nối được: ','Could not connect: ')+(e.message||e)); }
+}
+function cleanup(){ closeScan(false); clearInterval(pingT); pingT=null; rx=null; buf=''; q=[]; S.link=null; OTA.stop=true; showApp(false); }
+function setProd(model){
+  let p=S.prod||null;
+  if(model==='pro') p='iPair Pro'; else if(model==='std') p='iPair';
+  else if(!p){ const n=S.devName||''; if(/^iPair Pro/i.test(n)) p='iPair Pro'; else if(/^iPair/i.test(n)) p='iPair'; }
+  if(!model&&S.fw&&S.fw!=='—'&&!S.prodFromModel){ if(/-1M$/.test(S.fw)) p='iPair'; else if(!p||/^ULTRA/i.test(S.devName||'')) p='iPair Pro'; }
+  if(model) S.prodFromModel=1;
+  S.prod=p||'iPair'; const b=$('brandApp'); if(b) b.textContent=S.prod; document.title=S.prod;
+  if(S.lang) setLang(S.lang);
+}
+function showApp(on){ $('scrConnect').classList.toggle('hidden',on); $('scrApp').classList.toggle('hidden',!on); if(on){ showTab('Listen'); renderAll(); } }
+$('btnFind').onclick=connect;
+$('bLeave').onclick=()=>{ if(S.link==='demo'){ cleanup(); return; } try{ dev&&dev.gatt.disconnect(); }catch(e){} cleanup(); };
+if(!navigator.bluetooth) $('support').textContent=tr('Trình duyệt này chưa hỗ trợ Bluetooth. Dùng Chrome (Android, máy tính) hoặc app Bluefy (iPhone, iPad).','No Web Bluetooth here. Use Chrome (Android, desktop) or the Bluefy app (iPhone, iPad).');
+
+/* ---------- cập nhật firmware (OTA) ---------- */
+function crc16(u8,c=0xFFFF){ for(let i=0;i<u8.length;i++){ c^=u8[i]<<8; for(let b=0;b<8;b++) c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF; } return c; }
+const OTA={run:false,stop:false,w:[],chunk:120,
+  onLine(l){ if(!/^(OK OTA|ERR OTA|OTA ACK|OTA NAK|EVT OTA)/.test(l)) return false;
+    for(const it of this.w.slice()) if(it.re.test(l)){ this.w.splice(this.w.indexOf(it),1); clearTimeout(it.t); it.res(l); }
+    if(/^EVT OTA ABORT/.test(l)&&this.run){ this.stop=true; for(const it of this.w.splice(0)){ clearTimeout(it.t); it.res(l); } } return true; },
+  wait(re,ms){ return new Promise(res=>{ const it={re,res,t:setTimeout(()=>{ const i=this.w.indexOf(it); if(i>=0) this.w.splice(i,1); res(null); },ms)}; this.w.push(it); }); },
+  async write(u8){ for(let i=0;i<u8.length;){ const n=Math.min(this.chunk,u8.length-i), c=u8.slice(i,i+n);
+    try{ if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c); i+=n; }catch(e){ if(this.chunk>20){ this.chunk=20; continue; } throw e; } } },
+  msg(t){ $('otaMsg').textContent=t; },
+  async start(file){
+    if(S.link!=='ble'){ toast(tr('Cần kết nối thiết bị thật','Connect a real device first')); return; }
+    const data=new Uint8Array(await file.arrayBuffer()); if(!data.length) return;
+    if(!confirm(tr(`Cập nhật firmware bằng ${file.name} (${(data.length/1024).toFixed(0)} KB)?\nNhạc sẽ tạm dừng 2-3 phút. Giữ màn hình mở.`,`Update firmware with ${file.name} (${(data.length/1024).toFixed(0)} KB)?\nMusic pauses for 2-3 minutes. Keep this screen open.`))) return;
+    this.run=true; this.stop=false; $('otaBox').classList.remove('hidden'); clearInterval(pingT);
+    while(busy) await new Promise(r=>setTimeout(r,50));
+    const t0=performance.now();
+    try{
+      const pB=this.wait(/^(OK|ERR) OTA/,8000); await this.write(enc.encode(`OTA BEGIN size=${data.length} crc=${crc16(data).toString(16).padStart(4,'0')}\n`));
+      const r=await pB; if(!r||!/^OK OTA BEGIN/.test(r)) throw new Error(r||tr('chip không trả lời','no reply'));
+      const k=kv(r), blk=+k.blk||2048, fr=Math.min(+k.frame||240,240); let off=+k.off||0, tries=0;
+      while(off<data.length){ if(this.stop) throw new Error(tr('đã hủy','cancelled'));
+        const end=Math.min(data.length,(Math.floor(off/blk)+1)*blk), pA=this.wait(/^OTA (ACK|NAK)/,3000);
+        for(let o=off;o<end;o+=fr){ const len=Math.min(fr,end-o), fb=new Uint8Array(8+len); fb[0]=0xA5; fb[1]=o&255; fb[2]=(o>>8)&255; fb[3]=(o>>16)&255; fb[4]=(o>>>24)&255; fb[5]=len; fb.set(data.subarray(o,o+len),6); const c=crc16(fb.subarray(1,6+len)); fb[6+len]=c&255; fb[7+len]=c>>8; await this.write(fb); }
+        const a=await pA;
+        if(a&&/^OTA ACK/.test(a)){ const n=+kv(a).off; if(n>off){off=n;tries=0;} else if(++tries>5) throw new Error(a); }
+        else if(a&&/^OTA NAK/.test(a)){ off=+kv(a).off; if(++tries>8) throw new Error(a); }
+        else if(!this.stop && ++tries>5) throw new Error(tr('mất phản hồi','no ACK'));
+        const p=off*100/data.length; $('otaBar').style.width=p.toFixed(1)+'%'; this.msg(`${p.toFixed(0)}% · ${(off/1024/((performance.now()-t0)/1000)).toFixed(1)} KB/s`);
+      }
+      this.msg(tr('Đang kiểm tra…','Verifying…'));
+      const pE=this.wait(/^(OK|ERR) OTA/,30000); await this.write(enc.encode('OTA END\n')); const e=await pE;
+      if(!e||!/verify=1/.test(e)) throw new Error(e||tr('kiểm tra lỗi','verify failed'));
+      const pP=this.wait(/^(OK|ERR) OTA/,8000); await this.write(enc.encode('OTA APPLY\n')); const ap=await pP;
+      if(!ap||!/^OK OTA APPLY/.test(ap)) throw new Error(ap||'apply');
+      $('otaBar').style.width='100%'; this.msg(tr('Xong! iPair đang khởi động lại với firmware mới.','Done! iPair is restarting with the new firmware.'));
+    }catch(err){ this.msg(tr('Lỗi: ','Failed: ')+(err.message||err)+tr(' · máy vẫn chạy bản cũ',' · old firmware still running')); try{ if(rx) await this.write(enc.encode('OTA ABORT\n')); }catch(x){} }
+    this.run=false; if(S.link==='ble'&&!pingT) pingT=setInterval(()=>send('PING'),60000);
+  }};
+$('otaLbl').addEventListener('click',e=>{ if(S.ota==='rcsp'||S.link==='demo'){ e.preventDefault(); UPD.open('start'); } });
+$('otaFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) OTA.start(f); };
+$('otaStop').onclick=()=>{ OTA.stop=true; };
+
+/* JieLi RCSP auth = Bluetooth legacy-pairing E1 (SAFER+) with JieLi fixed key.
+   Port of OpenRCSP-SDK jieli_auth.py (MIT). */
+const JLA=(()=>{
+  const mp=(b,e,m)=>{ let r=1; b%=m; while(e>0){ if(e&1) r=r*b%m; b=b*b%m; e>>=1; } return r; };
+  const EXP=[], LOG=[]; for(let i=0;i<256;i++){ EXP[i]=mp(45,i,257)%256; LOG[EXP[i]]=i; }
+  const MIX=new Set([0,3,4,7,8,11,12,15]), PERM=[8,11,12,15,2,1,6,5,10,9,14,13,0,7,4,3];
+  const B=[]; for(let n=2;n<18;n++){ B[n]=[]; for(let i=0;i<16;i++) B[n][i]=mp(45,mp(45,17*n+i+1,257),257)%256; }
+  const add1=(a,b)=>a.map((x,i)=>MIX.has(i)?(x^b[i]):((x+b[i])&255));
+  const add2=(a,b)=>a.map((x,i)=>MIX.has(i)?((x+b[i])&255):(x^b[i]));
+  const nl=a=>a.map((x,i)=>MIX.has(i)?EXP[x]:LOG[x]);
+  const pht=a=>{ const o=new Array(16); for(let i=0;i<16;i+=2){ o[i]=(2*a[i]+a[i+1])&255; o[i+1]=(a[i]+a[i+1])&255; } return o; };
+  const perm=a=>PERM.map(i=>a[i]);
+  const rol3=x=>((x<<3)&255)|(x>>5);
+  const sel=(n,s)=>{ const k=n-1; return s.slice(k).concat(s.slice(0,k)).slice(0,16); };
+  function ks(key){ const K=[]; let p=0; key.forEach(x=>p^=x); let s=key.concat([p]); K[1]=sel(1,s);
+    for(let n=2;n<18;n++){ s=s.map(rol3); K[n]=sel(n,s).map((x,i)=>(x+B[n][i])&255); } return K; }
+  const tilde=k=>[(k[0]+233)&255,k[1]^229,(k[2]+223)&255,k[3]^193,(k[4]+179)&255,k[5]^167,(k[6]+149)&255,k[7]^131,k[8]^233,(k[9]+229)&255,k[10]^223,(k[11]+193)&255,k[12]^179,(k[13]+167)&255,k[14]^149,(k[15]+131)&255];
+  function rounds(K,inp,prime){ const first=inp.slice(); let s=inp.slice(), r9=null;
+    for(let r=1;r<=8;r++){ if(prime&&r===3) s=add1(s,first); s=add1(s,K[2*r-1]); s=nl(s); s=add2(s,K[2*r]);
+      for(let st=0;st<4;st++){ s=pht(s); if(st!==3) s=perm(s); } if(r===8) r9=s.slice(); }
+    return add1(r9,K[17]); }
+  const KEY=[0x06,0x77,0x5f,0x87,0x91,0x8d,0xd4,0x23,0x00,0x5d,0xf1,0xd8,0xcf,0x0c,0x14,0x2b], ADDR=[0x11,0x22,0x33,0x33,0x22,0x11];
+  const K1=ks(KEY), K2=ks(tilde(KEY));
+  return { e1(ch){ const rand=Array.from(ch); const a=rounds(K1,rand,false); const pre=a.map((x,i)=>x^rand[i]);
+    const second=pre.map((x,i)=>(ADDR[i%6]+x)&255); return Uint8Array.from(rounds(K2,second,true)); } };
+})();
+
+/* RCSP khung lệnh + quy trình cập nhật (theo jl_bt_ota 1.11 BluetoothOTAManager). Không phụ thuộc BLE. */
+const JLC=(()=>{
+  function frame(isCmd,hasResp,op,sn,payload,status){ const p=payload||new Uint8Array(0);
+    const body=isCmd?Uint8Array.of(sn&255,...p):Uint8Array.of(status||0,sn&255,...p);
+    const f=new Uint8Array(body.length+8); f.set([0xFE,0xDC,0xBA,(isCmd?0x80:0)|(hasResp?0x40:0),op,body.length>>8,body.length&255]); f.set(body,7); f[f.length-1]=0xEF; return f; }
+  class Parser{ constructor(){ this.b=new Uint8Array(0); }
+    feed(u8){ const n=new Uint8Array(this.b.length+u8.length); n.set(this.b); n.set(u8,this.b.length); this.b=n; const out=[];
+      for(;;){ let i=0; while(i+2<this.b.length&&!(this.b[i]===0xFE&&this.b[i+1]===0xDC&&this.b[i+2]===0xBA)) i++;
+        if(i) this.b=this.b.slice(i); if(this.b.length<7) break;
+        const len=(this.b[5]<<8)|this.b[6], tot=len+8; if(this.b.length<tot) break;
+        if(this.b[tot-1]!==0xEF){ this.b=this.b.slice(1); continue; }
+        const fl=this.b[3], op=this.b[4], body=this.b.slice(7,7+len); this.b=this.b.slice(tot);
+        const isCmd=!!(fl&0x80);
+        out.push(isCmd?{isCmd,hasResp:!!(fl&0x40),op,sn:body[0],payload:body.slice(1)}:{isCmd,op,status:body[0],sn:body[1],payload:body.slice(2)}); }
+      if(this.b.length>65536) this.b=new Uint8Array(0); return out; } }
+  function parseInfo(p){ const r={double:false,needBoot:false,mandatory:false,raw:p}; let i=0;
+    while(i<p.length){ const l=p[i]; if(!l||i+1+l>p.length) break; const t=p[i+1], d=p.slice(i+2,i+1+l);
+      if(t===8){ r.double=d[0]===1; r.needBoot=d[1]===1; r.way=d[2]; }
+      if(t===9){ r.mandatory=d[0]===1; r.reqOta=d[1]; }
+      if(t===5&&d.length>=2) r.ver=(d[0]<<8)|d[1];
+      if(t===13&&d.length>=4){ r.mtuTx=(d[0]<<8)|d[1]; r.mtuRx=(d[2]<<8)|d[3]; }
+      i+=1+l; }
+    return r; }
+  const E2={1:['pin yếu','low battery'],2:['file không đúng cho thiết bị này','wrong file for this device'],3:['đã là bản này rồi','already on this version'],6:['đang cập nhật dở','an update is already running']};
+  const E6={1:['dữ liệu nhận bị lỗi','received data check failed'],2:['cập nhật thất bại','update failed'],3:['file không khớp key của chip','file key does not match the chip'],4:['file lỗi','bad file'],5:['sai loại file','wrong file type'],6:['sai độ dài dữ liệu','wrong data length'],7:['lỗi đọc flash','flash read error'],8:['hết giờ chờ lệnh','command timeout'],9:['file giống hệt bản đang chạy','same file as running']};
+  return {frame,Parser,parseInfo,E2,E6};
+})();
+
+/* Cập nhật kiểu iPair (chip 1 bản): giao thức RCSP của JieLi qua dịch vụ BLE AE00.
+   Quy trình theo jl_bt_ota 1.11 (BluetoothOTAManager): xác thực -> 0x03 -> E1 -> E2 -> (E3) -> chip kéo dữ liệu bằng E5 -> E6
+   -> 128 = đã nạp loader: 0x0B rồi nối lại "iPair Update" -> lặp lại -> E6=0 -> E7 khởi động lại. */
+const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:null,
+  log(...a){ try{ console.log('[JLO]',...a); }catch(e){} },
+  ev(t,d){ this.onEv&&this.onEv(t,d||{}); },
+  rx(u8){ if(this.auth){ this.auth(u8); return; }
+    for(const f of this.parser.feed(u8)){
+      if(!f.isCmd){ const i=this.w.findIndex(x=>x.op===f.op&&x.sn===f.sn); if(i>=0){ const x=this.w.splice(i,1)[0]; clearTimeout(x.t); x.res(f); } continue; }
+      if(this.onCmd) this.onCmd(f); else if(f.op===0xE5||f.op===0xE8) this.pend.push(f); else if(f.hasResp) this.reply(f,new Uint8Array(0)); } },
+  reply(f,data,status){ return this.link.write(JLC.frame(false,false,f.op,f.sn,data,status||0)); },
+  async cmd(op,payload,ms){ const sn=this.sn=(this.sn+1)&255; const p=new Promise((res,rej)=>{ const x={op,sn,res,rej,t:setTimeout(()=>{ const i=this.w.indexOf(x); if(i>=0) this.w.splice(i,1); rej(new Error('timeout 0x'+op.toString(16))); },ms||5000)}; this.w.push(x); });
+    await this.link.write(JLC.frame(true,true,op,sn,payload?Uint8Array.from(payload):null)); const f=await p;
+    if(f.status) throw new Error('0x'+op.toString(16)+' status '+f.status); return f.payload; },
+  failAll(e){ for(const x of this.w.splice(0)){ clearTimeout(x.t); x.rej(e); } if(this.xfer) this.xfer.rej(e); },
+  async doAuth(){ const r=new Uint8Array(17); crypto.getRandomValues(r); r[0]=0;
+    const want=Uint8Array.of(1,...JLA.e1(r.slice(1))), PASS=Uint8Array.of(2,0x70,0x61,0x73,0x73), eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+    const ok=await new Promise(res=>{ const t=setTimeout(()=>res(false),4000);
+      this.auth=u8=>{ if(u8.length===17&&u8[0]===1){ if(eq(u8,want)) this.link.write(PASS); else { clearTimeout(t); res(false); } }
+        else if(u8.length===17&&u8[0]===0){ this.link.write(Uint8Array.of(1,...JLA.e1(u8.slice(1)))); }
+        else if(u8.length>=5&&eq(u8.slice(0,5),PASS)){ clearTimeout(t); res(true); } };
+      this.link.write(Uint8Array.from([0xFE,0xDC,0xBA,0xC0,0x06,0x00,0x02,0x00,0x01,0xEF])).then(()=>new Promise(z=>setTimeout(z,60))).then(()=>this.link.write(r)).catch(()=>{ clearTimeout(t); res(false); }); });
+    this.auth=null; return ok; },
+  async session(link){ this.link=link; this.parser=new JLC.Parser(); this.w=[]; this.pend=[]; link.onData=u8=>this.rx(u8); link.onClose=()=>this.failAll(new Error('disconnected'));
+    this.ev('phase',{t:'auth'}); const a=await this.doAuth(); this.log('auth',a);
+    let p; try{ p=await this.cmd(0x03,[0xFF,0xFF,0xFF,0xFF,0x00],4000); }catch(e){ throw new Error(a?e.message:'auth'); }
+    const info=JLC.parseInfo(p); this.log('info',info); return info; },
+  transfer(stage){ const file=this.file, total=file.length; let last=Date.now(), max=0, t0=performance.now();
+    return new Promise((res,rej)=>{ const iv=setInterval(()=>{ if(this.stop){ done(); rej(new Error('cancel')); } else if(Date.now()-last>20000){ done(); rej(new Error('timeout E5')); } },500);
+      const done=()=>{ clearInterval(iv); this.onCmd=null; this.xfer=null; }; this.xfer={rej:e=>{ done(); rej(e); }};
+      this.onCmd=f=>{ last=Date.now();
+        if(f.op===0xE8){ const d=f.payload, sz=d.length>=4?((d[0]<<24)|(d[1]<<16)|(d[2]<<8)|d[3])>>>0:0, pr=d.length>=8?((d[4]<<24)|(d[5]<<16)|(d[6]<<8)|d[7])>>>0:0; if(sz) this.ev('size',{stage,size:sz,prog:pr}); if(f.hasResp) this.reply(f,new Uint8Array(0)); return; }
+        if(f.op!==0xE5){ if(f.hasResp) this.reply(f,new Uint8Array(0)); return; }
+        const d=f.payload; if(d.length<6){ this.reply(f,new Uint8Array(0),1); return; }
+        const off=((d[0]<<24)|(d[1]<<16)|(d[2]<<8)|d[3])>>>0, len=(d[4]<<8)|d[5];
+        if(off===0&&len===0){ this.reply(f,new Uint8Array(0)); done(); res(); return; }
+        if(off+len>total){ this.reply(f,new Uint8Array(0),1); done(); rej(new Error('offset')); return; }
+        this.reply(f,file.subarray(off,off+len)).catch(e=>{ done(); rej(e); });
+        max+=len; this.ev('block',{stage,off,len,sent:max,total,kbs:max/1024/((performance.now()-t0)/1000)}); };
+      for(const f of this.pend.splice(0)) if(this.onCmd) this.onCmd(f); }); },
+  /* getLink(lý do) -> Promise<link>; 'first' = kết nối hiện tại, 'again' = nối lại sau khi chip khởi động lại */
+  async start(file,getLink){ if(this.run) return; this.run=true; this.stop=false; this.file=file;
+    try{ let info=await this.session(await getLink('first'));
+      for(let round=0;round<6;round++){ if(this.stop) throw new Error('cancel');
+        const stage=(info.needBoot&&!info.mandatory&&!info.double)?1:2; this.ev('phase',{t:'check',stage,info});
+        const o=await this.cmd(0xE1,null,5000), off=o.length>=6?((o[0]<<24)|(o[1]<<16)|(o[2]<<8)|o[3])>>>0:0, len=o.length>=6?(o[4]<<8)|o[5]:0;
+        if(off+len>file.length) throw new Error('file');
+        const e2=await this.cmd(0xE2,(off===0&&len===0)?[0]:file.subarray(off,off+len),8000);
+        if(e2.length&&e2[0]!==0) throw Object.assign(new Error('E2 '+e2[0]),{e2:e2[0]});
+        if(info.double||(!info.needBoot&&info.mandatory)){ const e3=await this.cmd(0xE3,null,8000); if(e3.length&&e3[0]!==0) throw new Error('E3 '+e3[0]); }
+        else if(!info.needBoot){ await this.cmd(0x0B,[0,1],4000).catch(()=>{}); this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
+        this.ev('phase',{t:'xfer',stage}); await this.transfer(stage);
+        this.ev('phase',{t:'verify',stage}); const st=(await this.cmd(0xE6,null,30000))[0];
+        if(st===0){ await this.cmd(0xE7,[0],2000).catch(()=>{}); this.ev('phase',{t:'done'}); return true; }
+        if(st===128||st===254){ if(st===128&&info.double){ info.needBoot=false; continue; }
+          if(st===128) await this.cmd(0x0B,[0,1],4000).catch(()=>{}); else await this.cmd(0xE7,[0],2000).catch(()=>{});
+          this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
+        throw Object.assign(new Error('E6 '+st),{e6:st}); }
+      throw new Error('loop');
+    }finally{ this.run=false; this.onCmd=null; this.auth=null; } } };
+
+/* ---------- cập nhật kiểu iPair (RCSP) — giao diện ---------- */
+const AE00='0000ae00-0000-1000-8000-00805f9b34fb', AE01='0000ae01-0000-1000-8000-00805f9b34fb', AE02='0000ae02-0000-1000-8000-00805f9b34fb';
+const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
+  async mkLink(d){ const srv=d.gatt.connected?d.gatt:await d.gatt.connect(); const s=await srv.getPrimaryService(AE00);
+    const w=await s.getCharacteristic(AE01), n=await s.getCharacteristic(AE02); let ch=180, chain=Promise.resolve();
+    const L={onData:null,onClose:null,
+      write(u8){ chain=chain.then(async()=>{ for(let i=0;i<u8.length;){ const c=u8.slice(i,i+ch);
+        try{ if(w.properties.writeWithoutResponse&&w.writeValueWithoutResponse) await w.writeValueWithoutResponse(c); else await w.writeValue(c); i+=c.length; }
+        catch(e){ if(ch>20){ ch=20; continue; } throw e; } } }); return chain; }};
+    n.addEventListener('characteristicvaluechanged',e=>{ const v=e.target.value; L.onData&&L.onData(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)); });
+    await n.startNotifications();
+    if(!d._jl){ d._jl=1; d.addEventListener('gattserverdisconnected',()=>{ UPD.link&&UPD.link.onClose&&UPD.link.onClose(); }); }
+    this.link=L; this.dev=d; return L; },
+  ask(){ return new Promise(res=>{ this.want=res; this.btn(tr('Tiếp tục','Continue'),true); }); },
+  async pickDev(){ const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'iPair'}],optionalServices:[AE00,SVC]}); $('updDev').textContent=d.name||''; return d; },
+  async getLink(why){
+    if(why==='first'){ if(this.dev&&this.dev.gatt.connected) return this.mkLink(this.dev);
+      if(this.dev){ try{ await this.dev.gatt.connect(); return await this.mkLink(this.dev); }catch(e){} }
+      this.msg(tr('Bấm Tiếp tục rồi chọn “iPair Update” hoặc “iPair - …”.','Tap Continue, then choose “iPair Update” or “iPair - …”.')); await this.ask(); return this.mkLink(await this.pickDev()); }
+    this.msg(tr('iPair đang khởi động lại để cập nhật tiếp…','iPair is restarting to continue…'));
+    const d=this.dev; for(let i=0;i<30&&d.gatt.connected;i++) await new Promise(r=>setTimeout(r,200)); try{ if(d.gatt.connected) d.gatt.disconnect(); }catch(e){}
+    await new Promise(r=>setTimeout(r,1500));
+    for(const t0=Date.now();Date.now()-t0<25000;){ try{ await Promise.race([d.gatt.connect(),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))]); return await this.mkLink(d); }catch(e){ await new Promise(r=>setTimeout(r,1500)); } }
+    this.msg(tr('Chưa tự nối lại được. Bấm Tiếp tục rồi chọn “iPair Update”.','Could not reconnect automatically. Tap Continue, then choose “iPair Update”.'));
+    await this.ask(); return this.mkLink(await this.pickDev()); },
+  msg(t){ $('updMsg').textContent=t; $('updProg').classList.remove('hidden'); },
+  btn(t,show){ const b=$('updGo'); b.textContent=t; b.classList.toggle('hidden',!show); b.disabled=false; },
+  step(n,st){ ['updS1','updS2'].forEach((id,i)=>{ const e=$(id); e.classList.toggle('ok',i+1<n||st==='done'); e.classList.toggle('run',i+1===n&&st!=='done'); e.textContent=(i+1<n||st==='done')?'✓':String(i+1); }); },
+  bar(p){ $('updBar').style.width=Math.max(0,Math.min(100,p)).toFixed(1)+'%'; $('updPct').textContent=p>=0?Math.floor(p)+'%':''; },
+  open(mode){ this.on=true; this.mode=mode; this.want=null; $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
+    $('updT').textContent=tr('CẬP NHẬT FIRMWARE','FIRMWARE UPDATE');
+    $('updS1t').textContent=tr('Chuẩn bị (nạp trình cập nhật)','Prepare (load the updater)'); $('updS2t').textContent=tr('Cập nhật firmware','Update firmware');
+    $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Find device and choose “iPair Update” to continue.');
+    $('updLead').textContent=mode==='resume'?tr('iPair đang chờ cập nhật tiếp (có thể do lần trước bị mất điện). Chọn file firmware .ufw rồi bấm Bắt đầu. Nhạc chỉ chạy lại khi cập nhật xong.','iPair is waiting to finish an update (maybe power was lost last time). Choose the .ufw firmware file and tap Start. Music works again once the update is done.')
+      :tr('Bản hiện tại: ','Current version: ')+(S.fw||'—')+'. '+tr('Chọn file firmware .ufw. Nhạc tạm dừng khoảng 2–3 phút.','Choose the .ufw firmware file. Music pauses for about 2–3 minutes.');
+    $('updPick').classList.remove('hidden'); $('updProg').classList.add('hidden'); this.step(0); this.bar(0); $('updMsg').textContent='';
+    $('updClose').textContent=tr('Đóng','Close'); $('updClose').disabled=false; this.btn(tr('Bắt đầu','Start'),true); $('updGo').disabled=!this.data; this.showFile(); },
+  showFile(){ $('updFile').textContent=this.data?this.name:tr('Chọn file .ufw','Choose a .ufw file'); $('updSize').textContent=this.data?(this.data.length/1024).toFixed(0)+' KB':tr('File do nhà sản xuất gửi','File from the manufacturer'); },
+  close(){ if(JLO.run||this.sim) return; this.on=false; $('upd').classList.add('hidden'); if(this.mode==='resume'||this.doneOk){ this.doneOk=false; try{ this.dev&&this.dev.gatt.disconnect(); }catch(e){} if(S.link!=='demo') cleanup(); } },
+  err(e){ const m=e&&e.message||String(e); let t;
+    if(e&&e.e2) t=tr(...(JLC.E2[e.e2]||['chip từ chối ('+e.e2+')','refused ('+e.e2+')'])); else if(e&&e.e6!==undefined) t=tr(...(JLC.E6[e.e6]||['lỗi '+e.e6,'error '+e.e6]));
+    else if(m==='auth') t=tr('xác thực với iPair không được','could not authenticate with iPair'); else if(m==='disconnected') t=tr('mất kết nối Bluetooth','Bluetooth connection lost');
+    else if(m==='cancel') t=tr('đã hủy','cancelled'); else if(/timeout/.test(m)) t=tr('iPair không trả lời','no reply from iPair'); else if(e&&e.name==='NotFoundError') t=tr('chưa chọn thiết bị','no device chosen'); else t=m;
+    return t; },
+  async go(){ if(this.want){ const f=this.want; this.want=null; $('updGo').classList.add('hidden'); f(); return; }
+    if(!this.data||JLO.run||this.sim) return;
+    if(this.mode!=='resume'&&!confirm(tr(`Cập nhật iPair bằng ${this.name}?\nNhạc tạm dừng 2–3 phút. Giữ màn hình mở.`,`Update iPair with ${this.name}?\nMusic pauses for 2–3 minutes. Keep this screen open.`))) return;
+    if(S.link==='demo'){ this.demo(); return; }
+    clearInterval(pingT); pingT=null; this.doneOk=false; $('updPick').classList.add('hidden'); $('updGo').classList.add('hidden'); $('updClose').classList.add('hidden'); this.bar(0); this.step(1);
+    if(!this.dev) this.dev=dev;
+    JLO.onEv=(t,d)=>this.onEv(t,d);
+    try{ await JLO.start(this.data,w=>this.getLink(w)); this.doneOk=true; }
+    catch(e){ JLO.log('err',e); this.msg(tr('Lỗi: ','Failed: ')+this.err(e)); this.btn(tr('Thử lại','Retry'),true); $('updPick').classList.remove('hidden'); this.mode='resume'; }
+    $('updClose').classList.remove('hidden'); },
+  onEv(t,d){ if(t==='phase'){ if(d.t==='auth') this.msg(tr('Đang kết nối an toàn…','Securing the connection…'));
+      if(d.t==='check'){ this.cur=d.stage; this.size[d.stage-1]=0; this.sent=0; this.step(d.stage); this.bar(0); this.msg(tr('Đang kiểm tra file…','Checking the file…')); }
+      if(d.t==='xfer') this.msg(this.cur===1?tr('Đang nạp trình cập nhật…','Loading the updater…'):tr('Đang ghi firmware mới…','Writing the new firmware…'));
+      if(d.t==='verify') this.msg(tr('Đang kiểm tra lại…','Verifying…'));
+      if(d.t==='done'){ this.step(2,'done'); this.bar(100); this.msg(tr('Xong! iPair đang khởi động lại với firmware mới. Đợi vài giây rồi kết nối lại.','Done! iPair is restarting with the new firmware. Wait a few seconds, then reconnect.')); $('updClose').textContent=tr('Xong','Done'); } }
+    if(t==='size') this.size[d.stage-1]=d.size;
+    if(t==='block'){ this.sent=d.sent; const tot=this.size[d.stage-1]||d.total; this.bar(Math.min(99,d.sent*100/tot)); $('updMsg').textContent=(d.stage===1?tr('Nạp trình cập nhật','Loading updater'):tr('Ghi firmware','Writing firmware'))+' · '+d.kbs.toFixed(1)+' KB/s'; } },
+  demo(){ this.sim=true; $('updPick').classList.add('hidden'); $('updGo').classList.add('hidden'); let st=1,p=0; this.step(1); this.msg(tr('Đang nạp trình cập nhật…','Loading the updater…'));
+    const iv=setInterval(()=>{ p+=st===1?9:2.5; this.bar(Math.min(p,100)); $('updMsg').textContent=(st===1?tr('Nạp trình cập nhật','Loading updater'):tr('Ghi firmware','Writing firmware'))+' · 5.8 KB/s';
+      if(p>=100){ if(st===1){ st=2; p=0; this.step(2); this.msg(tr('iPair đang khởi động lại để cập nhật tiếp…','iPair is restarting to continue…')); } else { clearInterval(iv); this.sim=false; this.onEv('phase',{t:'done'}); } } },250); } };
+$('updIn').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(!/\.ufw$/i.test(f.name)&&!confirm(tr('File này không phải .ufw. Vẫn dùng?','This is not a .ufw file. Use it anyway?'))) return;
+  UPD.data=new Uint8Array(await f.arrayBuffer()); UPD.name=f.name; UPD.showFile(); $('updGo').disabled=false; };
+$('updGo').onclick=()=>UPD.go(); $('updClose').onclick=()=>UPD.close();
+
+/* ---------- xem thử ---------- */
+function demoOut(s){ setTimeout(()=>onLine(s),30); }
+function demo(c){ const a=c.trim().split(/\s+/), v=a[0].toUpperCase();
+  if(v==='SET'&&a[1]) demoOut(`P name=${a[1]} v=${a[2]}`+(a[1]==='auto_off'?' max=1800':''));
+  else if(v==='VOL') demoOut(`EVT VOL vol=${a[1]} max=32 src=cmd`);
+  else if(v==='SAVE') demoOut('OK SAVE');
+  else if(v==='EQRESET') [0,1,2,3,4].forEach(i=>demoOut(`P name=eq${i+1}_g v=0`));
+  else if(v==='DISCONNECT') demoOut('ST state=HOLD mac=- name="" rssi=na ipod=NEW');
+  else if(v==='CONNECT') demoOut('ST state=A2DP mac=7A:38:80:E7:99:80 name="WH-1000XM4" rssi=-58 ipod=NEW');
+  else if(v==='PAIR'||v==='FORGET') demoOut('EVT PICK name="Xiaomi Sound Outdoor"');
+  else if(v==='FIND'&&(a[1]||'').toUpperCase()==='STOP') demoOut('OK FIND stop=1');
+  else if(v==='FIND'){ demoOut('OK FIND join=0'); demoOut('EVT FIND START ms=10240'); const L=[['7A:38:80:E7:99:80',-58,1,1,'WH-1000XM4'],['4F:9A:D7:92:EF:AC',-66,2,0,'Xiaomi Sound Outdoor'],['11:22:33:44:55:66',-74,2,0,'JBL Go 3'],['A0:B1:C2:D3:E4:F5',-83,0,0,'']]; L.forEach((d,i)=>setTimeout(()=>onLine(`EVT FIND DEV mac=${d[0]} rssi=${d[1]} kind=${d[2]} saved=${d[3]} name="${d[4]}"`),700+i*900)); setTimeout(()=>onLine('EVT FIND DONE n=4 wait_s=60'),4600); }
+  else if(v==='PICK'){ demoOut('OK PICK mac='+a[1]); setTimeout(()=>onLine(`EVT FIND OK mac=${a[1]} name="JBL Go 3"`),1800); } }
+$('btnDemo').onclick=()=>{ S.link='demo'; S.devName='iPair Pro - DEMO'; showApp(true);
+  ['INFO fw=V2.10.1 proto=1 model=pro find=1 eqf=1 ld=1','P name=ld_en v=0','P name=ld_db v=8','EVT ENC_ON fs=44100 mode=JOINT bitpool=53 kbps=328','EVT VOL vol=22 max=32 src=sync','ST state=A2DP mac=7A:38:80:E7:99:80 name="WH-1000XM4" rssi=-58 ipod=NEW plab=0','P name=eq1_g v=6','P name=eq2_g v=3','P name=eq_en v=1','P name=auto_off v=600 max=1800'].forEach(demoOut); };
+
+try{ const l=localStorage.getItem('up_lang'); if(l==='en') setLang('en'); }catch(e){}
+renderAll();
+</script>
+</body>
+</html>
