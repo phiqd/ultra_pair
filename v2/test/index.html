@@ -642,7 +642,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
     const w=await s.getCharacteristic(AE01), n=await s.getCharacteristic(AE02); let ch=+(new URLSearchParams(location.search).get('ch')||120), chain=Promise.resolve(); JLO.log('link',d.name,'w',JSON.stringify({wr:w.properties.write,wnr:w.properties.writeWithoutResponse}),'n',JSON.stringify({nt:n.properties.notify,ind:n.properties.indicate}));
     const L={onData:null,onClose:null,
       write(u8){ chain=chain.then(async()=>{ for(let i=0;i<u8.length;){ const c=u8.slice(i,i+ch);
-        try{ if(w.properties.writeWithoutResponse&&w.writeValueWithoutResponse) await w.writeValueWithoutResponse(c); else await w.writeValue(c); i+=c.length; }
+        try{ if(w.properties.write&&w.writeValueWithResponse) await w.writeValueWithResponse(c); else if(w.properties.write) await w.writeValue(c); else await w.writeValueWithoutResponse(c); i+=c.length; }
         catch(e){ JLO.log('write err',e.message,'ch',ch); if(ch>20){ ch=20; continue; } throw e; } } }); return chain; }};
     n.addEventListener('characteristicvaluechanged',e=>{ const v=e.target.value; L.onData&&L.onData(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)); });
     await n.startNotifications();
@@ -664,7 +664,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   btn(t,show){ const b=$('updGo'); b.textContent=t; b.classList.toggle('hidden',!show); b.disabled=false; },
   step(n,st){ ['updS1','updS2'].forEach((id,i)=>{ const e=$(id); e.classList.toggle('ok',i+1<n||st==='done'); e.classList.toggle('run',i+1===n&&st!=='done'); e.textContent=(i+1<n||st==='done')?'✓':String(i+1); }); },
   bar(p){ $('updBar').style.width=Math.max(0,Math.min(100,p)).toFixed(1)+'%'; $('updPct').textContent=p>=0?Math.floor(p)+'%':''; },
-  open(mode){ this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang rcsp-3',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
+  open(mode){ this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang rcsp-4',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
     $('updT').textContent=tr('CẬP NHẬT FIRMWARE','FIRMWARE UPDATE');
     $('updS1t').textContent=tr('Chuẩn bị (nạp trình cập nhật)','Prepare (load the updater)'); $('updS2t').textContent=tr('Cập nhật firmware','Update firmware');
     $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Find device and choose “iPair Update” to continue.');
