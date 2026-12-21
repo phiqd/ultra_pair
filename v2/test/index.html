@@ -629,7 +629,7 @@ const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:nul
         this.ev('phase',{t:'verify',stage}); const st=(await this.cmd(0xE6,null,30000))[0];
         if(st===0){ await this.cmd(0xE7,[0],2000).catch(()=>{}); this.ev('phase',{t:'done'}); return true; }
         if(st===128||st===254){ if(st===128&&info.double){ info.needBoot=false; continue; }
-          if(st===128) await this.cmd(0x0B,[0,1],4000).catch(()=>{}); else await this.cmd(0xE7,[0],2000).catch(()=>{});
+          if(st===128){ const rw=+(new URLSearchParams(location.search).get('rw')??1); const r0=await this.cmd(0x0B,[0,rw],4000).catch(()=>null); this.log('0x0B rw',rw,'->',r0); } else await this.cmd(0xE7,[0],2000).catch(()=>{});
           this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
         throw Object.assign(new Error('E6 '+st),{e6:st}); }
       throw new Error('loop');
@@ -664,7 +664,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   btn(t,show){ const b=$('updGo'); b.textContent=t; b.classList.toggle('hidden',!show); b.disabled=false; },
   step(n,st){ ['updS1','updS2'].forEach((id,i)=>{ const e=$(id); e.classList.toggle('ok',i+1<n||st==='done'); e.classList.toggle('run',i+1===n&&st!=='done'); e.textContent=(i+1<n||st==='done')?'✓':String(i+1); }); },
   bar(p){ $('updBar').style.width=Math.max(0,Math.min(100,p)).toFixed(1)+'%'; $('updPct').textContent=p>=0?Math.floor(p)+'%':''; },
-  open(mode){ this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang rcsp-4',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
+  open(mode){ this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang rcsp-5',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
     $('updT').textContent=tr('CẬP NHẬT FIRMWARE','FIRMWARE UPDATE');
     $('updS1t').textContent=tr('Chuẩn bị (nạp trình cập nhật)','Prepare (load the updater)'); $('updS2t').textContent=tr('Cập nhật firmware','Update firmware');
     $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Find device and choose “iPair Update” to continue.');
