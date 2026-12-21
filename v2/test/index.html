@@ -244,6 +244,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
       <div style="height:10px;border-radius:5px;background:#121726;overflow:hidden"><div id="updBar" style="height:100%;width:0;background:var(--g);box-shadow:0 0 8px #2EE06A;transition:width .2s"></div></div>
       <div class="row" style="margin-top:6px;font-size:12px"><span id="updMsg" class="muted" style="flex:1"></span><span id="updPct" style="color:var(--g);font-variant-numeric:tabular-nums"></span></div>
     </div>
+    <pre id="updLog" style="margin:0;max-height:120px;overflow:auto;font-size:10px;line-height:1.35;color:var(--mut);background:var(--deep);border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all"></pre>
     <div id="updWarn" style="font-size:12px;line-height:1.5;color:#F5C451;padding:10px 12px;border-radius:12px;background:#2A2412;border:1px solid #4A3E1A">Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.</div>
     <div class="row" style="gap:10px"><button id="updClose" class="btn" style="flex:1">Đóng</button><button id="updGo" class="btn pri" style="flex:2">Bắt đầu</button></div>
   </div>
@@ -577,16 +578,16 @@ const JLC=(()=>{
    Quy trình theo jl_bt_ota 1.11 (BluetoothOTAManager): xác thực -> 0x03 -> E1 -> E2 -> (E3) -> chip kéo dữ liệu bằng E5 -> E6
    -> 128 = đã nạp loader: 0x0B rồi nối lại "iPair Update" -> lặp lại -> E6=0 -> E7 khởi động lại. */
 const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:null,
-  log(...a){ try{ console.log('[JLO]',...a); }catch(e){} },
+  log(...a){ try{ console.log('[JLO]',...a); }catch(e){} try{ const el=document.getElementById('updLog'); if(el){ const t=a.map(x=>x instanceof Uint8Array?Array.from(x.slice(0,24),b=>b.toString(16).padStart(2,'0')).join(''):(typeof x==='object'&&x?(x.message||JSON.stringify(x,(k,v)=>k==='raw'?undefined:v)):String(x))).join(' '); el.textContent=(el.textContent+'\n'+new Date().toTimeString().slice(0,8)+' '+t).split('\n').slice(-40).join('\n').trim(); el.scrollTop=1e9; } }catch(e){} },
   ev(t,d){ this.onEv&&this.onEv(t,d||{}); },
-  rx(u8){ if(this.auth){ this.auth(u8); return; }
+  rx(u8){ if(this.auth||!this._rxn||this._rxn<6){ this._rxn=(this._rxn||0)+1; this.log('rx',u8.length,u8); } if(this.auth){ this.auth(u8); return; }
     for(const f of this.parser.feed(u8)){
       if(!f.isCmd){ const i=this.w.findIndex(x=>x.op===f.op&&x.sn===f.sn); if(i>=0){ const x=this.w.splice(i,1)[0]; clearTimeout(x.t); x.res(f); } continue; }
       if(this.onCmd) this.onCmd(f); else if(f.op===0xE5||f.op===0xE8) this.pend.push(f); else if(f.hasResp) this.reply(f,new Uint8Array(0)); } },
   reply(f,data,status){ return this.link.write(JLC.frame(false,false,f.op,f.sn,data,status||0)); },
-  async cmd(op,payload,ms){ const sn=this.sn=(this.sn+1)&255; const p=new Promise((res,rej)=>{ const x={op,sn,res,rej,t:setTimeout(()=>{ const i=this.w.indexOf(x); if(i>=0) this.w.splice(i,1); rej(new Error('timeout 0x'+op.toString(16))); },ms||5000)}; this.w.push(x); });
+  async cmd(op,payload,ms){ const sn=this.sn=(this.sn+1)&255; this.log('>',op.toString(16),'sn',sn); const p=new Promise((res,rej)=>{ const x={op,sn,res,rej,t:setTimeout(()=>{ const i=this.w.indexOf(x); if(i>=0) this.w.splice(i,1); rej(new Error('timeout 0x'+op.toString(16))); },ms||5000)}; this.w.push(x); });
     await this.link.write(JLC.frame(true,true,op,sn,payload?Uint8Array.from(payload):null)); const f=await p;
-    if(f.status) throw new Error('0x'+op.toString(16)+' status '+f.status); return f.payload; },
+    this.log('<',op.toString(16),'st',f.status,f.payload); if(f.status) throw new Error('0x'+op.toString(16)+' status '+f.status); return f.payload; },
   failAll(e){ for(const x of this.w.splice(0)){ clearTimeout(x.t); x.rej(e); } if(this.xfer) this.xfer.rej(e); },
   async doAuth(){ const r=new Uint8Array(17); crypto.getRandomValues(r); r[0]=0;
     const want=Uint8Array.of(1,...JLA.e1(r.slice(1))), PASS=Uint8Array.of(2,0x70,0x61,0x73,0x73), eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -638,11 +639,11 @@ const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:nul
 const AE00='0000ae00-0000-1000-8000-00805f9b34fb', AE01='0000ae01-0000-1000-8000-00805f9b34fb', AE02='0000ae02-0000-1000-8000-00805f9b34fb';
 const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   async mkLink(d){ const srv=d.gatt.connected?d.gatt:await d.gatt.connect(); const s=await srv.getPrimaryService(AE00);
-    const w=await s.getCharacteristic(AE01), n=await s.getCharacteristic(AE02); let ch=180, chain=Promise.resolve();
+    const w=await s.getCharacteristic(AE01), n=await s.getCharacteristic(AE02); let ch=180, chain=Promise.resolve(); JLO.log('link',d.name,'w',JSON.stringify({wr:w.properties.write,wnr:w.properties.writeWithoutResponse}),'n',JSON.stringify({nt:n.properties.notify,ind:n.properties.indicate}));
     const L={onData:null,onClose:null,
       write(u8){ chain=chain.then(async()=>{ for(let i=0;i<u8.length;){ const c=u8.slice(i,i+ch);
         try{ if(w.properties.writeWithoutResponse&&w.writeValueWithoutResponse) await w.writeValueWithoutResponse(c); else await w.writeValue(c); i+=c.length; }
-        catch(e){ if(ch>20){ ch=20; continue; } throw e; } } }); return chain; }};
+        catch(e){ JLO.log('write err',e.message,'ch',ch); if(ch>20){ ch=20; continue; } throw e; } } }); return chain; }};
     n.addEventListener('characteristicvaluechanged',e=>{ const v=e.target.value; L.onData&&L.onData(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)); });
     await n.startNotifications();
     if(!d._jl){ d._jl=1; d.addEventListener('gattserverdisconnected',()=>{ UPD.link&&UPD.link.onClose&&UPD.link.onClose(); }); }
@@ -663,7 +664,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   btn(t,show){ const b=$('updGo'); b.textContent=t; b.classList.toggle('hidden',!show); b.disabled=false; },
   step(n,st){ ['updS1','updS2'].forEach((id,i)=>{ const e=$(id); e.classList.toggle('ok',i+1<n||st==='done'); e.classList.toggle('run',i+1===n&&st!=='done'); e.textContent=(i+1<n||st==='done')?'✓':String(i+1); }); },
   bar(p){ $('updBar').style.width=Math.max(0,Math.min(100,p)).toFixed(1)+'%'; $('updPct').textContent=p>=0?Math.floor(p)+'%':''; },
-  open(mode){ this.on=true; this.mode=mode; this.want=null; $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
+  open(mode){ this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang rcsp-2',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
     $('updT').textContent=tr('CẬP NHẬT FIRMWARE','FIRMWARE UPDATE');
     $('updS1t').textContent=tr('Chuẩn bị (nạp trình cập nhật)','Prepare (load the updater)'); $('updS2t').textContent=tr('Cập nhật firmware','Update firmware');
     $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Tìm thiết bị, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Find device and choose “iPair Update” to continue.');
@@ -686,7 +687,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
     if(!this.dev) this.dev=dev;
     JLO.onEv=(t,d)=>this.onEv(t,d);
     try{ await JLO.start(this.data,w=>this.getLink(w)); this.doneOk=true; }
-    catch(e){ JLO.log('err',e); this.msg(tr('Lỗi: ','Failed: ')+this.err(e)); this.btn(tr('Thử lại','Retry'),true); $('updPick').classList.remove('hidden'); this.mode='resume'; }
+    catch(e){ JLO.log('err',e&&e.name,e&&e.message); this.msg(tr('Lỗi: ','Failed: ')+this.err(e)); this.btn(tr('Thử lại','Retry'),true); $('updPick').classList.remove('hidden'); this.mode='resume'; }
     $('updClose').classList.remove('hidden'); },
   onEv(t,d){ if(t==='phase'){ if(d.t==='auth') this.msg(tr('Đang kết nối an toàn…','Securing the connection…'));
       if(d.t==='check'){ this.cur=d.stage; this.size[d.stage-1]=0; this.sent=0; this.step(d.stage); this.bar(0); this.msg(tr('Đang kiểm tra file…','Checking the file…')); }
