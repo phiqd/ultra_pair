@@ -750,7 +750,9 @@ const JLC=(()=>{
 /* Cập nhật kiểu iPair (chip 1 bản): giao thức RCSP của JieLi qua dịch vụ BLE AE00.
    Quy trình theo jl_bt_ota 1.11 (BluetoothOTAManager): xác thực -> 0x03 -> E1 -> E2 -> (E3) -> chip kéo dữ liệu bằng E5 -> E6
    -> 128 = đã nạp loader: 0x0B rồi nối lại "iPair Update" -> lặp lại -> E6=0 -> E7 khởi động lại. */
-const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:null,
+/* rw = cách nối lại gửi kèm lệnh 0x0B. 0: chip giữ nguyên địa chỉ BLE nên trình duyệt tự nối lại được.
+   1: chip đổi địa chỉ (+1), trình duyệt coi là máy khác, khách phải chọn lại “iPair Update”. */
+const JLO={rw:+(new URLSearchParams(location.search).get('rw')??0),run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:null,
   log(...a){ try{ console.log('[JLO]',...a); }catch(e){} try{ const el=document.getElementById('updLog'); if(el){ const t=a.map(x=>x instanceof Uint8Array?Array.from(x.slice(0,24),b=>b.toString(16).padStart(2,'0')).join(''):(typeof x==='object'&&x?(x.message||JSON.stringify(x,(k,v)=>k==='raw'?undefined:v)):String(x))).join(' '); el.textContent=(el.textContent+'\n'+new Date().toTimeString().slice(0,8)+' '+t).split('\n').slice(-40).join('\n').trim(); el.scrollTop=1e9; } }catch(e){} },
   ev(t,d){ this.onEv&&this.onEv(t,d||{}); },
   rx(u8){ if(this.auth||!this._rxn||this._rxn<6){ this._rxn=(this._rxn||0)+1; this.log('rx',u8.length,u8); } if(this.auth){ this.auth(u8); return; }
@@ -797,12 +799,12 @@ const JLO={run:false,stop:false,file:null,link:null,sn:0,w:[],auth:null,onEv:nul
         const e2=await this.cmd(0xE2,(off===0&&len===0)?[0]:file.subarray(off,off+len),8000);
         if(e2.length&&e2[0]!==0) throw Object.assign(new Error('E2 '+e2[0]),{e2:e2[0]});
         if(info.double||(!info.needBoot&&info.mandatory)){ const e3=await this.cmd(0xE3,null,8000); if(e3.length&&e3[0]!==0) throw new Error('E3 '+e3[0]); }
-        else if(!info.needBoot){ await this.cmd(0x0B,[0,1],4000).catch(()=>{}); this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
+        else if(!info.needBoot){ await this.cmd(0x0B,[0,this.rw],4000).catch(()=>{}); this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
         this.ev('phase',{t:'xfer',stage}); await this.transfer(stage);
         this.ev('phase',{t:'verify',stage}); const st=(await this.cmd(0xE6,null,30000))[0];
         if(st===0){ await this.cmd(0xE7,[0],2000).catch(()=>{}); this.ev('phase',{t:'done'}); return true; }
         if(st===128||st===254){ if(st===128&&info.double){ info.needBoot=false; continue; }
-          if(st===128){ const rw=+(new URLSearchParams(location.search).get('rw')??1); const r0=await this.cmd(0x0B,[0,rw],4000).catch(()=>null); this.log('0x0B rw',rw,'->',r0); } else await this.cmd(0xE7,[0],2000).catch(()=>{});
+          if(st===128){ const r0=await this.cmd(0x0B,[0,this.rw],4000).catch(()=>null); this.log('0x0B rw',this.rw,'->',r0); } else await this.cmd(0xE7,[0],2000).catch(()=>{});
           this.ev('phase',{t:'reboot'}); info=await this.session(await getLink('again')); continue; }
         throw Object.assign(new Error('E6 '+st),{e6:st}); }
       throw new Error('loop');
@@ -830,7 +832,8 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
     this.msg(tr('iPair đang khởi động lại để cập nhật tiếp…','iPair is restarting to continue…'));
     const d=this.dev; for(let i=0;i<30&&d.gatt.connected;i++) await new Promise(r=>setTimeout(r,200)); try{ if(d.gatt.connected) d.gatt.disconnect(); }catch(e){}
     await new Promise(r=>setTimeout(r,1500));
-    for(const t0=Date.now();Date.now()-t0<25000;){ try{ await Promise.race([d.gatt.connect(),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))]); return await this.mkLink(d); }catch(e){ await new Promise(r=>setTimeout(r,1500)); } }
+    for(const t0=Date.now();Date.now()-t0<40000&&!JLO.stop;){ let t; try{ await Promise.race([d.gatt.connect(),new Promise((_,j)=>{ t=setTimeout(()=>j(new Error('timeout')),10000); })]); clearTimeout(t); const L=await this.mkLink(d); JLO.log('tự nối lại OK sau',Date.now()-t0,'ms'); return L; }
+      catch(e){ clearTimeout(t); JLO.log('nối lại',Date.now()-t0,'ms:',e&&e.message); try{ d.gatt.disconnect(); }catch(x){} await new Promise(r=>setTimeout(r,1200)); } }
     this.msg(tr('Chưa tự nối lại được. Bấm Tiếp tục rồi chọn “iPair Update”.','Could not reconnect automatically. Tap Continue, then choose “iPair Update”.'));
     await this.ask(); return this.mkLink(await this.pickDev()); },
   msg(t){ $('updMsg').textContent=t; $('updProg').classList.remove('hidden'); },
@@ -844,7 +847,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
     try{ if(!FW.item) await FW.check(this.mode==='resume'?(/Pro/i.test(S.devName||'')?'iPair_Pro':'iPair'):undefined); const it=FW.item; if(!it) throw new Error(tr('không tìm thấy bản cập nhật trên mạng','no update found online')); if(!mine()) return;
       this.msg(tr('Đang tải bản ','Downloading ')+it.ver+'…'); const d=await FW.download(it,p=>{ if(mine()) this.bar(p); }); if(!mine()) return; this.data=d; this.name=it.name; this.showFile(); this.bar(100); this.msg(tr('Đã tải xong bản ','Downloaded ')+it.ver+tr('. Bấm Bắt đầu để cập nhật.','. Tap Start to update.')); this.btn(tr('Bắt đầu','Start'),true); }
     catch(e){ if(!mine()) return; JLO.log('tải lỗi',e&&e.message); this.bar(0); this.msg(tr('Chưa tải được: ','Could not download: ')+FW.why(e)); this.btn(tr('Tải lại','Try again'),true); this.reload=true; } },
-  open(mode,hand){ this.reload=false; this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang v3 rcsp-5',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
+  open(mode,hand){ this.reload=false; this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang v3 rcsp-6',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
     $('updT').textContent=tr('Cập nhật iPair','Update iPair');
     $('updS1t').textContent=tr('Chuẩn bị','Prepare'); $('updS2t').textContent=tr('Ghi bản mới','Install the new version');
     $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Kết nối, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Connect and choose “iPair Update” to continue.');
