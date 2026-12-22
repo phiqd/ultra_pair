@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -140,10 +140,50 @@ dialog p{white-space:pre-line}
 dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);width:100%}
 #toast{position:fixed;left:50%;bottom:calc(var(--tb) + 14px);transform:translateX(-50%);z-index:40;background:#12151C;color:#fff;box-shadow:0 0 0 1px #fff3;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1}
-@media(min-width:900px){:root{--tb:0px}.page{left:232px}.page>div{max-width:600px}
-#tabs{top:0;right:auto;width:232px;height:auto;flex-direction:column;justify-content:flex-start;gap:4px;padding:20px 12px;border:0;border-right:1px solid var(--line)}
-#tabs button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:10px;font-size:16px;min-height:48px;border-radius:12px}#tabs span{width:44px}
-#sideName{display:block;font-size:22px;font-weight:700;padding:4px 12px 16px;letter-spacing:-.02em}.stage,.now{border-radius:0}}
+/* ===== bố cục điện thoại: vừa một màn hình ===== */
+.wrap{max-width:none}.hero>*,.wrap>.body>*{width:100%;max-width:480px;margin-left:auto;margin-right:auto}
+.hero h1+p{margin-top:4px}.wrap ol{gap:10px}section.body{padding-top:16px;gap:14px}
+#cPic{height:min(28dvh,300px);max-width:none;margin:0 0 14px}
+.page>div{gap:14px;padding-bottom:14px}.sec{gap:10px}.sec+.sec{padding-top:14px}.bar{min-height:56px;margin-bottom:-10px}
+.cols,.colA,.colB,.top,.ctl{display:flex;flex-direction:column;gap:14px}.colB>.sec:first-child{border-top:1px solid var(--line);padding-top:14px}
+.top{gap:0}.stage{padding-top:max(12px,env(safe-area-inset-top))}.stage p.sm{margin-top:4px!important}
+#hProd{padding:4px 0 34px}#hProd .prod{width:min(34vw,20dvh,150px)}#hProd .pro{width:min(28vw,17dvh,126px)}.now{min-height:72px;padding:10px 20px}
+.tile{min-height:0;padding:10px 14px}
+#wheel{width:min(270px,30dvh,70vw);min-width:160px}.col .n{white-space:nowrap;font-size:12px}#offBox input{height:42px}#bLeave{min-height:46px;padding:8px}
+@media(max-height:700px){#cPic{height:22dvh}.wrap ol{gap:6px}section.body{padding-top:12px;padding-bottom:10px;gap:8px}.hero{padding-bottom:14px}#fwNotes{display:none}#newBar{padding:8px 8px 8px 14px}#tabs{--k:0}.page>div,.cols,.colA,.colB,.ctl{gap:10px}#pgSet .sec+.sec,#pgSet .colB>.sec:first-child{padding-top:10px}#pgSet .sec{gap:6px}#offRange{height:32px}#eq,#fq{min-height:168px}#fq input{height:32px}#ldRange{height:32px}.acc summary{min-height:40px}#pgSet>div{padding-bottom:8px}#pgSet .colB{gap:6px}#hProd{padding-bottom:28px}}
+/* kiểu âm: luôn một hàng, vuốt ngang */
+#preDel{margin:-10px 0}#chips2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;position:relative;overscroll-behavior-x:contain}#chips2::-webkit-scrollbar{display:none}#chips2 .chip{flex:none;padding:8px 13px}
+/* trang Âm thanh: cột tự cao theo màn hình */
+#pgSnd>div{min-height:100%}#eqSec{flex:1}#eq{flex:1;min-height:200px;max-height:400px}.col{gap:4px;line-height:1.3}.trk{flex:1;height:auto;min-height:0}
+#fq{flex:1;flex-direction:column;justify-content:space-around;display:flex;min-height:200px}#fq .row>span{width:66px;flex:none}#fq .row>b{width:64px;flex:none;text-align:right;font-size:14px}#fq input{height:40px}
+.acc{gap:0}.acc details+details{border-top:1px solid var(--line)}.acc summary{min-height:42px;color:var(--ink)}.acc details[open]{padding-bottom:12px}
+#pgSet .colB{gap:10px}.chip[data-lang]{padding:8px 12px}
+/* ===== thanh tab bên trái: máy nằm ngang, máy tính ===== */
+@media(orientation:landscape) and (min-width:640px){:root{--tb:0px;--rail:92px}.page{left:var(--rail)}#upd{left:0}
+#tabs{top:0;right:auto;width:var(--rail);height:auto;flex-direction:column;justify-content:center;gap:8px;padding:8px 6px;border:0;border-right:1px solid var(--line)}
+#tabs button{flex:0 1 68px;max-width:none;width:100%}
+/* kết nối: hình bên trái, các bước bên phải */
+#scrConnect{flex-direction:row;min-height:100dvh}.hero{flex:1.1;display:flex;flex-direction:column;padding-bottom:28px}#cPic{flex:1;height:auto;min-height:0}
+.wrap>.body{flex:1;justify-content:center;padding:20px 28px}.wrap>.body>.g{display:none}
+/* iPair: sản phẩm bên trái, âm lượng bên phải */
+#pgHome>div{flex-direction:row;gap:0;max-width:none;min-height:100%;padding:0}#pgHome .top{flex:1;background:#E3E6EC;min-height:100dvh}
+#pgHome .stage{flex:1;margin:0;grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:28px 28px 0}#pgHome .stage>div{align-self:start}#pgHome #hProd{align-self:center;justify-self:center}
+#hProd .prod{width:min(26vw,42dvh,340px)}#hProd .pro{width:min(22vw,36dvh,290px)}.now{width:100%;margin:0;padding:14px 28px}
+#pgHome .ctl{flex:1;justify-content:center;padding:16px 28px;max-width:520px;margin:0 auto}#wheel{width:min(320px,52dvh,34vw)}}
+@media(orientation:landscape) and (min-width:640px) and (max-height:480px){.hero{padding-bottom:10px;height:100dvh;position:sticky;top:0}.hero .row{height:32px}.hero h1{font-size:26px}#cPic{margin-bottom:6px;max-height:210px}#cPic+h1{margin-top:0}.wrap #support{display:none}.wrap>.body .sec{gap:2px}.now .i{display:none}#pgSet .cols{gap:24px}#pgSet h2[data-t=langT]{font-size:15px}.chip[data-lang]{padding:8px;font-size:14px}.wrap>.body{padding:8px 20px}#noBle{gap:6px}#eq,#fq{min-height:170px}#tabs button{font-size:12px}#pgHome .stage{padding-top:14px}#pgHome .ctl{padding:8px 24px}.stage h1{font-size:26px}.now{min-height:64px;padding:8px 28px}#wheel{width:min(180px,46dvh)}.bar{min-height:48px;padding-top:6px;padding-bottom:6px}}
+@media(orientation:landscape) and (min-width:1100px){:root{--rail:216px}#tabs{justify-content:flex-start;gap:4px;padding:20px 12px}
+#tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;font-size:16px;min-height:48px}#tabs span{width:44px}
+#sideName{display:block;font-size:22px;font-weight:700;padding:4px 12px 16px;letter-spacing:-.02em}}
+/* ===== máy tính bảng ===== */
+@media(min-width:700px){.page>div{max-width:880px;padding-left:28px;padding-right:28px}#chips2{margin:0 -28px;padding:0 28px}.bar{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}.colB>.sec:first-child{border-top:0;padding-top:0}
+.trk{max-width:84px}#eq{max-height:none}}
+@media(min-width:700px) and (min-height:600px){.page>div{gap:20px}.colA,.colB{gap:20px!important}.sec+.sec{padding-top:20px}.bar{min-height:76px;padding-top:max(18px,env(safe-area-inset-top))}
+.hero h1{font-size:40px}.wrap ol{gap:18px}.wrap .body{gap:24px}.acc summary{min-height:54px}.stage h1{font-size:44px}.now{min-height:92px}.now b{font-size:24px}}
+@media(min-width:700px) and (orientation:portrait){.hero{padding-bottom:32px}#cPic{height:40dvh}.wrap>.body>*,.hero>*{max-width:560px}#cPic{max-width:none}
+#pgHome>div{min-height:100%;max-width:none}#pgHome .stage{margin:0 -28px;padding:28px 48px 0}#pgHome .now{width:calc(100% + 56px);margin:0 -28px;padding:16px 48px}
+#hProd{padding:16px 0}#hProd .prod{width:min(40vw,30dvh)}#hProd .pro{width:min(36vw,26dvh)}
+#pgHome .ctl{flex:1;justify-content:space-evenly;width:100%;max-width:640px;margin:0 auto}#wheel{width:min(400px,30dvh)}}
 #upd{left:0;bottom:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#led{fill:#8AB8FF}}
 </style>
@@ -153,15 +193,15 @@ dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px soli
 <!-- ======== kết nối ======== -->
 <main id="scrConnect" class="wrap">
   <div class="hero play">
-    <div class="row"><span class="brand g">iPair</span><div class="lang"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div></div>
+    <div class="row"><span class="g"></span><div class="lang"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div></div>
     <svg id="cPic" viewBox="-8 0 360 226" preserveAspectRatio="xMidYMax meet" style="overflow:visible" role="img" aria-label="iPair">
-      <path d="M-400 226V247L760 99V226Z" fill="#1947C6"/>
+      <path d="M-1400 900V374L2000-59V900Z" fill="#1947C6"/>
       <image id="cImg" x="91" width="130"/><circle id="led" r="4.6"/>
-      <rect x="61" y="-150" width="190" height="246" rx="22" fill="#fff"/><path d="M227-150h24V74a22 22 0 0 1-22 22h-18a22 22 0 0 0 16-22z" fill="#D5DEF6"/>
+      <rect x="61" y="-900" width="190" height="996" rx="22" fill="#fff"/><path d="M227-900h24V74a22 22 0 0 1-22 22h-18a22 22 0 0 0 16-22z" fill="#D5DEF6"/>
       <circle cx="144" cy="12" r="56" fill="#E9EEFC"/><circle cx="144" cy="12" r="20" fill="#fff"/>
-      <g id="cBtn"><rect id="prs" x="-13" y="-20" width="26" height="40" rx="9" fill="none" stroke="#FFBE2E" stroke-width="3"/><path d="M-16 0H-52" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="15" text-anchor="end" font-family="Be Vietnam Pro,sans-serif"><text x="-58" y="-3" font-weight="700" data-t="hold1">Giữ nút</text><text x="-58" y="16" data-t="hold2">6 giây</text></g></g>
+      <g id="cBtn"><rect id="prs" x="-13" y="-20" width="26" height="40" rx="9" fill="none" stroke="#FFBE2E" stroke-width="3"/><path d="M-16 0H-38" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="13.5" text-anchor="end" font-family="Be Vietnam Pro,sans-serif"><text x="-44" y="-3" font-weight="700" data-t="hold1">Giữ nút</text><text x="-44" y="16" data-t="hold2">6 giây</text></g></g>
     </svg>
-    <h1 data-t="cTitle" style="margin-top:16px">Kết nối với iPair</h1><p data-t="cSub" style="margin-top:6px">Dùng cho iPair và iPair Pro. App tự nhận đúng loại máy.</p>
+    <h1 data-t="cTitle" >Kết nối thiết bị</h1><p data-t="cSub" style="margin-top:6px">App tự nhận đúng loại máy của bạn.</p>
   </div>
   <section class="body">
     <div id="noBle" class="note hidden">
@@ -170,16 +210,16 @@ dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px soli
       <button id="nbC" class="btn" data-t="copy">Chép link trang này</button>
     </div>
     <ol id="steps">
-      <li><span data-t="s1">Cắm iPair vào iPod.</span></li>
-      <li><span data-t="s2">Giữ nút trên iPair 6 giây, tới khi đèn nháy 3 lần.</span></li>
-      <li><span data-t="s3">Bấm Tìm iPair rồi chọn tên “iPair - xxxx”.</span></li>
+      <li><span data-t="s1">Cắm thiết bị vào iPod.</span></li>
+      <li><span data-t="s2">Giữ nút trên thiết bị 6 giây, tới khi đèn nháy 3 lần.</span></li>
+      <li><span data-t="s3">Bấm Kết nối rồi chọn thiết bị trong danh sách.</span></li>
     </ol>
     <div class="g"></div>
     <div class="sec" style="gap:8px">
       <button id="btnRe" class="btn pri hidden"></button>
-      <button id="btnFind" class="btn pri" data-t="find">Tìm iPair</button>
+      <button id="btnFind" class="btn pri" data-t="find">Kết nối</button>
       <p id="support" class="mut sm" style="text-align:center" data-t="noPair">Không cần ghép trong cài đặt Bluetooth của điện thoại.</p>
-      <div class="row sm" style="justify-content:center;gap:16px"><span class="mut" data-t="demo">Xem thử:</span><button class="link" data-demo="std">iPair</button><button class="link" data-demo="pro">iPair Pro</button></div>
+      <div class="row sm" style="justify-content:center;gap:16px"><button class="link" data-demo="std" data-t="demo">Xem thử không cần thiết bị</button></div>
     </div>
   </section>
 </main>
@@ -188,9 +228,11 @@ dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px soli
 <main id="scrApp" class="hidden">
 <nav id="tabs"><div id="sideName" data-prod></div><button data-tab="pgHome"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M7 9V4h10v5M8 13v3M15 15v.01"/></svg></span><i style="font-style:normal" data-prod>iPair</i></button><button data-tab="pgSnd"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/></svg></span><i style="font-style:normal" data-t="t2">Âm thanh</i></button><button data-tab="pgSpk"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span><i style="font-style:normal" data-t="t3">Kết nối</i></button><button data-tab="pgSet"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></span><i style="font-style:normal" data-t="t4">Cài đặt</i></button></nav>
 <div id="pgHome" class="page"><div>
+  <div class="top">
   <div class="stage"><div><h1 data-prod>iPair</h1><p class="sm" style="margin-top:8px"><span class="dot"></span><span data-t="linked">Đã kết nối</span></p><p id="hId" class="mut sm"></p></div><div id="hProd"></div></div>
   <button id="hero" class="now off"><svg class="i" id="hIco" viewBox="0 0 24 24" aria-hidden="true"></svg><span class="g"><span id="hState" class="sm">—</span><b id="hSpk" class="cut">—</b></span><em id="goSpk">Đổi</em></button>
-  <div id="newBar" class="hidden"><div class="g"><b id="newT"></b><div class="sm" data-t="newD2">Mất khoảng 2–3 phút</div></div><button class="btn s pri" data-upd data-t="update">Cập nhật</button></div>
+  </div>
+  <div class="ctl"><div id="newBar" class="hidden"><div class="g"><b id="newT"></b><div class="sm" data-t="newD2">Mất khoảng 2–3 phút</div></div><button class="btn s pri" data-upd data-t="update">Cập nhật</button></div>
   <div id="ipodWarn" class="sm hidden" style="background:var(--soft);border-radius:12px;padding:12px 16px" data-t="ipodWarn">iPair chưa nhận được iPod. Rút ra và cắm lại cho chặt.</div>
   <div id="wheel" role="slider" tabindex="0" aria-valuemin="0">
     <svg viewBox="0 0 248 248" aria-hidden="true">
@@ -202,38 +244,37 @@ dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px soli
     </svg>
     <div class="c"><span id="volNum">—</span><span class="mut" style="font-size:13px" data-t="vol">Âm lượng</span></div>
   </div>
-  <div class="tiles"><button id="goSnd" class="tile"><span class="mut sm" data-t="style">Kiểu âm</span><b id="tStyle" class="cut">—</b></button><button id="goSet" class="tile"><span class="mut sm" data-t="ver">Phiên bản</span><b id="tVer" class="cut">—</b></button></div>
+  <div class="tiles"><button id="goSnd" class="tile"><span class="mut sm" data-t="style">Kiểu âm</span><b id="tStyle" class="cut">—</b></button><button id="goSet" class="tile"><span class="mut sm" data-t="ver">Phiên bản</span><b id="tVer" class="cut">—</b></button></div></div>
 </div></div>
 
 <!-- ======== chỉnh âm ======== -->
 <div id="pgSnd" class="page hidden"><div>
   <div class="bar"><h2 class="g" data-t="t2">Âm thanh</h2><span id="saveMsg" class="mut sm" role="status"></span><span class="tag" data-prod></span></div>
   <div class="sec">
-    <h2 data-t="style">Kiểu âm</h2>
+    <div class="row"><h2 class="g" data-t="style">Kiểu âm</h2><button id="preDel" class="link hidden" style="color:var(--bad)" data-t="delPre">Xoá kiểu đang chọn</button></div>
     <div id="chips2" class="chips"></div>
-    <button id="preDel" class="link hidden" style="color:var(--bad)" data-t="delPre">Xoá kiểu đang chọn</button>
   </div>
   <div class="sec" id="eqSec">
-  <div class="row"><div class="g"><h2 data-t="eqOn">Bộ chỉnh âm 5 cột</h2><p class="mut sm" data-t="eqOnD">Tắt để nghe tiếng gốc của iPod.</p></div><button id="dspTg" class="tg" role="switch"></button></div>
+  <div class="row"><div class="g"><h2 data-t="eqOn">Bộ chỉnh âm 5 cột</h2><p class="mut sm" data-t="eqOnD">Tắt là nghe tiếng gốc của iPod.</p></div><button id="dspTg" class="tg" role="switch"></button></div>
     <div id="eq"></div>
-    <p class="mut sm" data-t="eqTip">Kéo cột lên để tăng, kéo xuống để giảm.</p>
-    <button id="eqDef" class="link" data-t="def">Về mặc định</button>
-    <details><summary data-t="adv">Đổi tần số từng cột</summary><div id="fq" class="sec" style="gap:4px;padding-top:4px"></div></details>
+    <div id="fq" class="hidden"></div>
+    <div class="row"><button id="fqBtn" class="link"></button><span class="g"></span><button id="eqDef" class="link" data-t="def">Về mặc định</button></div>
   </div>
   <div class="sec hidden" id="ldCard">
-    <div class="row"><div class="g"><h2 data-t="ld">Bù tiếng khi nghe nhỏ</h2><p class="mut sm" data-t="ldD">Thêm bass và treble khi mở nhỏ, tự giảm khi mở to. Tiếng có thể nhỏ đi một chút.</p></div><button id="ldTg" class="tg" role="switch"></button></div>
-    <div id="ldBox"><div class="row"><span class="mut sm g" data-t="ldAmt">Mức bù</span><b id="ldVal"></b></div><input id="ldRange" type="range" min="0" max="12" step="0.5"></div>
+    <div class="row"><div class="g"><h2 data-t="ld">Bù tiếng khi nghe nhỏ</h2><p class="mut sm" data-t="ldD">Thêm bass và treble khi mở nhỏ.</p></div><button id="ldTg" class="tg" role="switch"></button></div>
+    <div id="ldBox" class="row"><span class="mut sm" style="flex:none" data-t="ldAmt">Mức bù</span><input id="ldRange" class="g" type="range" min="0" max="12" step="0.5"><b id="ldVal" style="min-width:58px;text-align:right"></b></div>
   </div>
 </div></div>
 
 <!-- ======== thiết bị ======== -->
 <div id="pgSpk" class="page hidden"><div>
   <div class="bar"><h2 class="g" data-t="t3">Kết nối</h2><span class="tag" data-prod></span></div>
-  <div class="sec" id="spkNow">
+  <div class="cols"><div class="colA"><div class="sec" id="spkNow">
     <div class="row"><svg class="i" id="sIco" viewBox="0 0 24 24" style="width:36px;height:36px"></svg><div class="g"><h2 id="sName" class="cut">—</h2><p id="sState" class="mut sm">—</p></div></div>
     <div class="row"><button id="bConn" class="btn g" data-t="reconn">Nối lại</button><button id="bDisc" class="btn g" data-t="disc">Ngắt</button></div>
   </div>
-  <div class="sec">
+  <button id="bForget" class="btn bad" data-t="forget">Quên thiết bị đã lưu</button></div>
+  <div class="colB"><div class="sec">
     <h2 data-t="newT">Kết nối thiết bị khác</h2>
     <div id="findIdle" class="sec">
       <p class="mut sm" data-t="newD">Bật chế độ ghép đôi trên loa, tai nghe hoặc xe hơi, rồi bấm Tìm thiết bị. Nhạc sẽ ngắt trong lúc tìm. Nếu không chọn, iPair tự nối lại thiết bị cũ.</p>
@@ -244,34 +285,33 @@ dialog input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px soli
       <div id="scanList"></div>
       <div class="row"><button id="scanAgain" class="btn g" data-t="again">Tìm lại</button><button id="scanClose" class="btn g" data-t="stop">Dừng</button></div>
     </div>
-  </div>
-  <button id="bForget" class="btn bad" data-t="forget">Quên thiết bị đã lưu</button>
+  </div></div></div>
 </div></div>
 
 <!-- ======== cài đặt ======== -->
 <div id="pgSet" class="page hidden"><div>
   <div class="bar"><h2 class="g" data-t="t4">Cài đặt</h2><span class="tag" data-prod></span></div>
+  <div class="cols"><div class="colA">
   <div class="sec">
-    <div class="row"><div class="g"><h2 data-t="fwT">Cập nhật phần mềm</h2><p id="fwTxt" class="mut sm">—</p></div><button id="fwBtn" class="btn s"></button></div>
-    <p id="fwSt" class="sm" role="status"></p><ul id="fwNotes" class="sm"></ul>
+    <div class="row"><div class="g"><h2 data-t="fwT">Cập nhật phần mềm</h2><p id="fwTxt" class="mut sm">—</p><p id="fwSt" class="sm" role="status"></p></div><button id="fwBtn" class="btn s"></button></div>
+    <ul id="fwNotes" class="sm"></ul>
     <div id="otaBox" class="sec hidden"><div class="prog"><i id="otaBar"></i></div><div class="row"><span id="otaMsg" class="mut sm g"></span><button id="otaStop" class="btn s" data-t="cancel">Hủy</button></div></div>
-    <details id="fwFile"><summary data-t="byFile">Cập nhật bằng file có sẵn</summary><label class="pick"><span class="g"><b data-t="pickF">Chọn file</b><br><span id="fwExt" class="mut sm"></span></span><input id="otaFile" type="file" accept=".ufw,.bin"></label></details>
   </div>
-  <div class="sec">
-    <div><h2 data-t="autoOff">Tự tắt</h2><p class="mut sm" data-t="offD">iPair tự tắt khi không có nhạc hoặc chưa nối thiết bị. Nhấn nút trên iPair để bật lại.</p></div>
-    <div class="row"><input id="offRange" class="g" type="range" min="0" max="30" step="1"><label id="offBox"><input id="offNum" type="number" inputmode="numeric" min="0" max="30" step="1"><span data-t="min">phút</span></label></div>
-    <p id="offTxt" class="sm" role="status"></p>
+  <div class="sec" style="gap:2px">
+    <div class="row"><h2 class="g" data-t="autoOff">Tự tắt</h2><label id="offBox"><input id="offNum" type="number" inputmode="numeric" min="0" max="30" step="1"><span data-t="min">phút</span></label></div>
+    <input id="offRange" type="range" min="0" max="30" step="1">
+    <p id="offTxt" class="mut sm" role="status"></p>
   </div>
-  <div class="sec"><h2 data-t="langT">Ngôn ngữ</h2><div class="seg"><button class="chip" data-lang="vi">Tiếng Việt</button><button class="chip" data-lang="en">English</button></div></div>
-  <div class="sec" style="gap:0"><h2 data-t="helpT">Hướng dẫn</h2>
+  <div class="sec"><div class="row"><h2 class="g" data-t="langT">Ngôn ngữ</h2><button class="chip" data-lang="en">English</button><button class="chip" data-lang="vi">Tiếng Việt</button></div></div>
+  </div><div class="colB">
+  <div class="sec acc">
     <details><summary data-t="btnT">Nút trên iPair</summary><div class="how"><b data-t="h1">Nhấn 1 lần</b><span class="mut" data-t="h1d">Tăng âm lượng</span><b data-t="h2">Nhấn 2 lần</b><span class="mut" data-t="h2d">Giảm âm lượng</span><b data-t="h3">Giữ 3 giây</b><span class="mut" data-t="h3d">Ghép thiết bị mới</span><b data-t="h4">Giữ 6 giây</b><span class="mut" data-t="h4d">Bật kết nối với app này</span></div></details>
     <details><summary data-t="ledT">Đèn trên iPair</summary><div class="how"><b data-t="l0">Sáng liền</b><span class="mut" data-t="l0d">Đang phát nhạc</span><b data-t="l1">Sáng 1 giây, tắt 1 giây</b><span class="mut" data-t="l1d">Đã nối thiết bị, chưa có nhạc</span><b data-t="l2">Nháy đều</b><span class="mut" data-t="l2d">Đang nối với thiết bị</span><b data-t="l3">Nháy nhanh liên tục</b><span class="mut" data-t="l3d">Đang tìm thiết bị</span><b data-t="l4">Nháy đôi mỗi giây</b><span class="mut" data-t="l4d">Đang ghép thiết bị mới</span><b data-t="l5">Nháy 3 cái rồi nghỉ</b><span class="mut" data-t="l5d">Đang nối với app hoặc đang cập nhật</span><b data-t="l6">Chớp ngắn mỗi 2 giây</b><span class="mut" data-t="l6d">Đang chờ, chưa nối thiết bị</span><b data-t="l7">Nháy 2 cái rồi tối dần</b><span class="mut" data-t="l7d">Tự tắt vì lâu không nghe</span><b data-t="lx">Tắt</b><span class="mut" id="ledOff"></span></div></details>
-  </div>
-  <div class="sec">
-    <h2 data-t="infoT">Thông tin máy</h2>
-    <dl><dt data-t="mdl">Loại máy</dt><dd data-prod></dd><dt data-t="dev">Tên Bluetooth</dt><dd id="iDev">—</dd><dt data-t="usb">Cổng USB-C</dt><dd id="iUsb"></dd><dt>iPod</dt><dd id="iIpod">—</dd><dt data-t="codec">Kiểu truyền</dt><dd id="sCodec">—</dd><dt data-t="sig">Cường độ sóng</dt><dd id="sSig">—</dd></dl>
+    <details><summary data-t="infoT">Thông tin máy</summary><dl><dt data-t="mdl">Loại máy</dt><dd data-prod></dd><dt data-t="dev">Tên Bluetooth</dt><dd id="iDev">—</dd><dt data-t="usb">Cổng USB-C</dt><dd id="iUsb"></dd><dt>iPod</dt><dd id="iIpod">—</dd><dt data-t="codec">Kiểu truyền</dt><dd id="sCodec">—</dd><dt data-t="sig">Cường độ sóng</dt><dd id="sSig">—</dd></dl></details>
+    <details id="fwFile"><summary data-t="byFile">Cập nhật bằng file có sẵn</summary><label class="pick"><span class="g"><b data-t="pickF">Chọn file</b><br><span id="fwExt" class="mut sm"></span></span><input id="otaFile" type="file" accept=".ufw,.bin"></label></details>
   </div>
   <button id="bLeave" class="btn" data-t="leave">Ngắt app khỏi iPair</button>
+  </div></div>
 </div></div>
 
 </main>
@@ -299,22 +339,22 @@ const $=id=>document.getElementById(id);
 const FQ0=[80,250,1000,4000,10000];
 const fmtHz=f=>f>=1000?(Math.round(f/100)/10)+' kHz':Math.round(f)+' Hz';
 const f2v=f=>Math.round(300*Math.log10(Math.max(20,Math.min(20000,f))/20)/3), v2f=v=>Math.round(20*Math.pow(10,3*v/300));
-const S={link:null,st:{},vol:0,volMax:32,volAt:0,eq:[0,0,0,0,0],fq:FQ0.slice(),dsp:1,off:600,offMax:1800,fw:'—',lang:'vi'};
+const S={link:null,st:{},vol:0,volMax:32,volAt:0,eq:[0,0,0,0,0],fq:FQ0.slice(),dsp:1,off:600,offMax:1800,fw:'—',lang:'en'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- ngôn ngữ ---------- */
-const EN={hold1:'Hold button',hold2:'6 seconds',cTitle:'Connect to your iPair',getBluefy:'Get Bluefy on the App Store',copy:'Copy this page’s link',s1:'Plug iPair into your iPod.',s2:'Hold the button on iPair for 6 seconds, until the light blinks 3 times.',s3:'Tap Find iPair and choose “iPair - xxxx”.',find:'Find iPair',noPair:'No need to pair in your phone’s Bluetooth settings.',demo:'Try the demo:',cSub:'Works with iPair and iPair Pro. The app detects your model.',t2:'Sound',t3:'Connect',t4:'Settings',linked:'Connected',langT:'Language',helpT:'Guide',ledT:'The light on iPair',lx:'Off',mdl:'Model',usb:'USB-C port',l0:'Steady',l0d:'Playing music',l1:'On 1 s, off 1 s',l1d:'Connected, no music',l2:'Even blinking',l2d:'Connecting to a device',l3:'Fast blinking',l3d:'Looking for a device',l4:'Double blink each second',l4d:'Pairing a new device',l5:'3 blinks, then a pause',l5d:'Connected to the app, or updating',l6:'Short flash every 2 s',l6d:'Waiting, no device',l7:'2 blinks, then fades',l7d:'Turning off after no music',ipodWarn:'iPair can’t see the iPod. Unplug it and plug it back in firmly.',vol:'Volume',style:'Sound style',eqOn:'5-band equalizer',eqOnD:'Turn off to hear the iPod’s original sound.',eqTip:'Drag a column up for more, down for less.',adv:'Change each column’s frequency',delPre:'Delete selected style',def:'Reset to default',ld:'Fuller sound at low volume',ldD:'Adds bass and treble when quiet, and eases off as you turn it up. Sound may get slightly quieter.',ldAmt:'Strength',reconn:'Reconnect',disc:'Disconnect',newT:'Connect another device',newD:'Put your speaker, headphones or car in pairing mode, then tap Find devices. Music stops while searching. If you don’t choose one, iPair goes back to the previous device.',findSpk:'Find devices',again:'Search again',stop:'Stop',forget:'Forget saved device',autoOff:'Auto off',offD:'iPair turns off when there is no music or no connected device. Press the button on iPair to turn it back on.',min:'min',ver:'Version',fwT:'Software update',update:'Update',newD2:'Takes about 2–3 minutes',byFile:'Update from a file',pickF:'Choose a file',cancel:'Cancel',btnT:'The button on iPair',h1:'Press once',h1d:'Volume up',h2:'Press twice',h2d:'Volume down',h3:'Hold 3 seconds',h3d:'Pair a new device',h4:'Hold 6 seconds',h4d:'Turn on the connection to this app',infoT:'Details',dev:'Bluetooth name',codec:'Audio link',sig:'Signal',leave:'Disconnect app from iPair',tech:'Technical details'};
+const EN={hold1:'Hold button',hold2:'6 seconds',cTitle:'Connect your device',getBluefy:'Get Bluefy on the App Store',copy:'Copy this page’s link',s1:'Plug the device into your iPod.',s2:'Hold its button for 6 seconds, until the light blinks 3 times.',s3:'Tap Connect and choose your device from the list.',find:'Connect',noPair:'No need to pair in your phone’s Bluetooth settings.',demo:'Try it without a device',cSub:'The app detects your model automatically.',t2:'Sound',t3:'Connect',t4:'Settings',linked:'Connected',langT:'Language',ledT:'The light on iPair',lx:'Off',mdl:'Model',usb:'USB-C port',l0:'Steady',l0d:'Playing music',l1:'On 1 s, off 1 s',l1d:'Connected, no music',l2:'Even blinking',l2d:'Connecting to a device',l3:'Fast blinking',l3d:'Looking for a device',l4:'Double blink each second',l4d:'Pairing a new device',l5:'3 blinks, then a pause',l5d:'Connected to the app, or updating',l6:'Short flash every 2 s',l6d:'Waiting, no device',l7:'2 blinks, then fades',l7d:'Turning off after no music',ipodWarn:'iPair can’t see the iPod. Unplug it and plug it back in firmly.',vol:'Volume',style:'Sound style',eqOn:'5-band equalizer',eqOnD:'Off plays the original sound.',delPre:'Delete selected style',def:'Reset to default',ld:'Fuller sound at low volume',ldD:'Adds bass and treble when quiet.',ldAmt:'Strength',reconn:'Reconnect',disc:'Disconnect',newT:'Connect another device',newD:'Put your speaker, headphones or car in pairing mode, then tap Find devices. Music stops while searching. If you don’t choose one, iPair goes back to the previous device.',findSpk:'Find devices',again:'Search again',stop:'Stop',forget:'Forget saved device',autoOff:'Auto off',min:'min',ver:'Version',fwT:'Software update',update:'Update',newD2:'Takes about 2–3 minutes',byFile:'Update from a file',pickF:'Choose a file',cancel:'Cancel',btnT:'The button on iPair',h1:'Press once',h1d:'Volume up',h2:'Press twice',h2d:'Volume down',h3:'Hold 3 seconds',h3d:'Pair a new device',h4:'Hold 6 seconds',h4d:'Turn on the connection to this app',infoT:'Details',dev:'Bluetooth name',codec:'Audio link',sig:'Signal',leave:'Disconnect app from iPair',tech:'Technical details'};
 const VI={}; document.querySelectorAll('[data-t]').forEach(e=>VI[e.dataset.t]=e.textContent);
 const PN=t=>(S.prod&&S.prod!=='iPair')?String(t).replace(/\biPair\b(?! Pro| Update)/g,S.prod):t;
 const tr=(vi,en)=>PN(S.lang==='en'?en:vi);
-function setLang(l){ S.lang=l; try{localStorage.setItem('up_lang',l)}catch(e){}
+function setLang(l){ S.lang=l;
   document.documentElement.lang=l;
   document.querySelectorAll('[data-t]').forEach(e=>{ const k=e.dataset.t, t=(l==='en'?EN[k]:VI[k])||VI[k]; e.textContent=e.closest('#scrConnect')?t:PN(t); });
   document.querySelectorAll('[data-lang]').forEach(b=>{ b.classList.toggle('on',b.dataset.lang===l); b.setAttribute('aria-pressed',b.dataset.lang===l); });
   $('wheel').setAttribute('aria-label',tr('Âm lượng','Volume')); $('dspTg').setAttribute('aria-label',tr('Bộ chỉnh âm','Equalizer')); $('ldTg').setAttribute('aria-label',tr('Bù tiếng khi nghe nhỏ','Fuller sound at low volume')); $('ldRange').setAttribute('aria-label',tr('Mức bù','Strength'));
   noBle(); renderAll(); }
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ try{ localStorage.setItem('app_lang',b.dataset.lang); }catch(e){} setLang(b.dataset.lang); });
 
 let toastT; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2800); }
 function kv(s){ const o={}; const re=/(\w+)=("([^"]*)"|\S+)/g; let m; while((m=re.exec(s))) o[m[1]]=m[3]!==undefined?m[3]:m[2]; return o; }
@@ -386,14 +426,15 @@ FQ0.forEach((f,i)=>{ const d=document.createElement('div'); d.className='col'; d
   t.onpointermove=e=>{ if(on) setBand(i,v0+(y0-e.clientY)*24/(t.clientHeight-12)); };
   t.onpointerup=t.onpointercancel=()=>{ on=false; };
   t.onkeydown=e=>{ const k={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key]; if(k){ e.preventDefault(); setBand(i,S.eq[i]+k); } };
-  const r=document.createElement('div'); r.innerHTML='<div class="row"><span class="mut sm g"></span><b></b></div><input type="range" min="0" max="300" step="1">'; $('fq').append(r);
+  const r=document.createElement('div'); r.className='row'; r.innerHTML='<span class="mut sm"></span><input class="g" type="range" min="0" max="300" step="1"><b></b>'; $('fq').append(r);
   r.querySelector('input').oninput=e=>{ const f=v2f(+e.target.value); if(f===S.fq[i]) return; S.fq[i]=f; drawEq(); clearTimeout(fqT[i]); fqT[i]=setTimeout(()=>{ fqT[i]=null; S.freqTry=Date.now(); send('SET eq'+(i+1)+'_f '+S.fq[i]); },150); dirty(); }; });
 function drawEq(){ [...$('eq').children].forEach((d,i)=>{ const v=S.eq[i], p=50-v*46/12, t=d.querySelector('.trk'), b=t.querySelector('i');
     d.querySelector('b').textContent=db(v); b.style.top=Math.min(50,p)+'%'; b.style.height=Math.abs(p-50)+'%'; t.querySelector('u').style.top=p+'%';
     d.querySelector('.n').textContent=tr(...LBL[i]); d.querySelector('.h').textContent=fmtHz(S.fq[i]); t.setAttribute('aria-label',tr(...LBL[i])); t.setAttribute('aria-valuenow',v); });
-  const ok=S.eqf||S.link==='demo'; $('fq').parentNode.classList.toggle('hidden',!ok);
+  const ok=S.eqf||S.link==='demo'; const fqOn=ok&&S.fqOn; $('fqBtn').classList.toggle('hidden',!ok); $('fqBtn').textContent=fqOn?tr('Xong','Done'):tr('Đổi tần số','Change frequencies'); $('fq').classList.toggle('hidden',!fqOn); $('eq').classList.toggle('hidden',!!fqOn);
   [...$('fq').children].forEach((r,i)=>{ r.querySelector('span').textContent=tr(...LBL[i]); r.querySelector('b').textContent=fmtHz(S.fq[i]); const n=r.querySelector('input'); n.setAttribute('aria-label',tr('Tần số ','Frequency ')+(i+1)); if(document.activeElement!==n) n.value=f2v(S.fq[i]); });
-  $('eq').classList.toggle('dim',!S.dsp); $('dspTg').setAttribute('aria-checked',!!S.dsp); drawPre(); }
+  $('fq').classList.toggle('dim',!S.dsp); $('eq').classList.toggle('dim',!S.dsp); $('dspTg').setAttribute('aria-checked',!!S.dsp); drawPre(); }
+$('fqBtn').onclick=()=>{ S.fqOn=!S.fqOn; drawEq(); };
 $('dspTg').onclick=()=>{ S.dsp=S.dsp?0:1; buzz(); renderAll(); send('SET eq_en '+S.dsp); dirty(); };
 $('eqDef').onclick=async()=>{ if(!await ask({t:tr('Về mặc định?','Reset sound?'),p:tr('Cả 5 cột trở về 0.','All 5 columns go back to 0.'),y:tr('Về mặc định','Reset')})) return; S.eq=[0,0,0,0,0]; if(S.eqf) S.fq=FQ0.slice(); drawEq(); send('EQRESET'); setTimeout(()=>send('GET'),400); dirty(); };
 
@@ -405,8 +446,10 @@ const allPre=()=>PRE.map(p=>({...p,name:tr(p.vi,p.en)})).concat(myPre.map((p,i)=
 function drawPre(){ const all=allPre(); let sel=S.dsp?all.findIndex(samePre):0;
   const h=all.map((p,k)=>`<button class="chip" data-k="${k}" aria-pressed="${k===sel}">${esc(p.name)}</button>`).join(''); $('tStyle').textContent=sel<0?tr('Tự chỉnh','Custom'):all[sel].name;
   const put=(id,x)=>{ if($(id)._h!==x){ $(id)._h=x; $(id).innerHTML=x; } };
-  put('chips2',h+(sel<0?`<button class="chip add" data-add>${tr('+ Lưu thành kiểu mới','+ Save as new style')}</button>`:''));
+  put('chips2',(sel<0?`<button class="chip add" data-add>${tr('+ Lưu kiểu này','+ Save this')}</button>`:'')+h); if(S._sel!==sel||S._selL!==S.lang) showPre(sel);
   S.selMy=sel>=0?all[sel].my:undefined; $('preDel').classList.toggle('hidden',S.selMy===undefined); }
+$('chips2').addEventListener('wheel',e=>{ const c=$('chips2'); if(c.scrollWidth>c.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){ e.preventDefault(); c.scrollLeft+=e.deltaY; } },{passive:false});
+function showPre(sel){ const c=$('chips2'), b=c.querySelector('[aria-pressed=true]'); if(!c.clientWidth) return; S._sel=sel; S._selL=S.lang; c.scrollTo({left:b?b.offsetLeft-(c.clientWidth-b.offsetWidth)/2:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }
 $('chips2').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; if(b.dataset.k) applyPre(allPre()[+b.dataset.k]); else addPre(); };
 async function addPre(){ const n=await ask({t:tr('Đặt tên kiểu âm','Name this style'),v:tr('Của tôi ','Mine ')+(myPre.length+1),y:tr('Lưu','Save')}); if(!n) return; myPre.push({name:n,g:S.eq.slice(),f:S.fq.slice()}); savePre(); drawPre(); }
 $('preDel').onclick=async()=>{ const i=S.selMy; if(i===undefined||!await ask({t:tr('Xoá kiểu “','Delete “')+myPre[i].name+'”?',y:tr('Xoá','Delete')})) return; myPre.splice(i,1); savePre(); drawPre(); };
@@ -490,7 +533,7 @@ function renderAll(){
 /* ---------- tự tắt: kéo thanh trượt hoặc nhập số phút, 0 = không tắt ---------- */
 let offT=null;
 function drawOff(){ const m=Math.round(S.off/60), mx=Math.floor(S.offMax/60); [$('offRange'),$('offNum')].forEach(e=>{ e.max=mx; if(document.activeElement!==e) e.value=m; }); $('offRange').setAttribute('aria-label',tr('Tự tắt sau mấy phút','Auto off after minutes')); $('offRange').setAttribute('aria-valuetext',m?m+' '+tr('phút','min'):tr('Không tắt','Never'));
-  $('offTxt').textContent=m?tr('Tự tắt sau ','Turns off after ')+m+tr(' phút.',' min.')+tr(' Đặt 0 để không tắt.',' Set 0 to stay on.'):tr('Không tự tắt. iPod sẽ hết pin nhanh hơn nếu quên rút iPair.','Never turns off. The iPod battery drains faster if iPair stays plugged in.'); }
+  $('offTxt').textContent=m?tr('Tự tắt sau ','Turns off after ')+m+tr(' phút',' min')+tr(' khi không có nhạc. 0 là không tắt.',' with no music. 0 = never.'):tr('Không tự tắt. iPod sẽ nhanh hết pin hơn.','Never turns off. Drains the iPod faster.'); }
 function setOff(m){ m=clamp(Math.round(m)||0,0,Math.floor(S.offMax/60)); if(m*60===S.off){ drawOff(); return; } S.off=m*60; drawOff(); clearTimeout(offT); offT=setTimeout(()=>{ offT=null; send('SET auto_off '+S.off); dirty(); },300); }
 $('offRange').oninput=e=>{ setOff(+e.target.value); $('offNum').value=Math.round(S.off/60); };
 /* ô nhập: chỉ nhận khi gõ xong, để không gửi số đang gõ dở */
@@ -581,7 +624,7 @@ async function connectTo(d){ dev=d; const bs=[$('btnFind'),$('btnRe')]; bs.forEa
     reset(); S.link='ble'; S.devName=d.name||''; UPD.dev=d; setProd(); showApp(true); idnStart();
     send('INFO'); setTimeout(()=>send('GET'),300); setTimeout(()=>send('GET auto_off'),600); setTimeout(()=>send('STATUS'),900);
     clearInterval(pingT); pingT=setInterval(()=>send('PING'),60000);
-  }catch(e){ console.log(e); toast(tr('Không kết nối được. Giữ nút trên iPair 6 giây tới khi đèn nháy 3 lần rồi thử lại.','Could not connect. Hold the iPair button for 6 seconds until the light blinks 3 times, then try again.')); }
+  }catch(e){ console.log(e); toast(tr('Không kết nối được. Giữ nút trên thiết bị 6 giây tới khi đèn nháy 3 lần rồi thử lại.','Could not connect. Hold the button for 6 seconds until the light blinks 3 times, then try again.')); }
   finally{ bs.forEach(b=>b.disabled=false); noBle(); } }
 function reset(){ FW.reset(); Object.assign(S,{st:{},codec:'',kbps:'',prod:null,prodFromModel:0,fw:'—',ota:'',noOta:false,noSave:false,ld:undefined,ldEn:0,find:false,eqf:false}); saveMsg(''); }
 function cleanup(){ idnHide(); clearTimeout(saveT); saveT=null; if(dRes) dRes(false); endScan(false); clearInterval(pingT); pingT=null; rx=null; buf=''; q=[]; S.link=null; OTA.stop=true; showApp(false); }
@@ -601,10 +644,10 @@ addEventListener('visibilitychange',()=>{ if(document.hidden) flush(); });
 /* trình duyệt không có Bluetooth */
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function noBle(){ const no=!navigator.bluetooth, l=S.lang==='en'; $('noBle').classList.toggle('hidden',!no); $('steps').classList.toggle('hidden',no); $('btnFind').classList.toggle('hidden',no); $('support').classList.toggle('hidden',no); $('nbA').classList.toggle('hidden',!iOS);
-  $('nbT').textContent=iOS?(l?'On iPhone, open this page in the Bluefy app':'Trên iPhone, mở trang này bằng app Bluefy'):(l?'This browser can’t connect to iPair':'Trình duyệt này không kết nối được iPair');
+  $('nbT').textContent=iOS?(l?'On iPhone, open this page in the Bluefy app':'Trên iPhone, mở trang này bằng app Bluefy'):(l?'This browser can’t use Bluetooth':'Trình duyệt này không dùng được Bluetooth');
   $('nbD').textContent=iOS?(l?'Safari and Chrome on iPhone can’t use Bluetooth. Install Bluefy, then paste this page’s link into it.':'Safari và Chrome trên iPhone không dùng được Bluetooth. Cài Bluefy rồi dán link trang này vào đó.'):(l?'Open this page in Chrome on Android or a computer.':'Mở trang này bằng Chrome trên Android hoặc máy tính.');
   $('support').textContent=l?EN.noPair:VI.noPair;
-  const re=!no&&dev&&dev.gatt; $('btnRe').classList.toggle('hidden',!re); if(re) $('btnRe').textContent=(l?'Reconnect ':'Nối lại ')+(dev.name||'iPair'); $('btnFind').classList.toggle('pri',!re); }
+  const re=!no&&dev&&dev.gatt; $('btnRe').classList.toggle('hidden',!re); if(re) $('btnRe').textContent=(l?'Reconnect ':'Nối lại ')+(dev.name||(l?'device':'thiết bị')); $('btnFind').classList.toggle('pri',!re); }
 $('nbC').onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href.split(/[?#]/)[0]); toast(S.lang==='en'?'Link copied':'Đã chép link'); }catch(e){ toast(location.href); } };
 
 /* ---------- cập nhật firmware (OTA) ---------- */
@@ -804,7 +847,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   open(mode,hand){ this.reload=false; this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang v3 rcsp-5',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
     $('updT').textContent=tr('Cập nhật iPair','Update iPair');
     $('updS1t').textContent=tr('Chuẩn bị','Prepare'); $('updS2t').textContent=tr('Ghi bản mới','Install the new version');
-    $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm nút Tìm, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Find and choose “iPair Update” to continue.');
+    $('updWarn').textContent=tr('Giữ màn hình mở và không rút iPair. Nếu lỡ mất điện: mở lại app, bấm Kết nối, chọn “iPair Update” để cập nhật tiếp.','Keep this screen open and keep iPair plugged in. If power is lost: reopen the app, tap Connect and choose “iPair Update” to continue.');
     $('updLead').textContent=mode==='resume'?tr('iPair đang chờ cập nhật tiếp (có thể do lần trước bị mất điện). App tải lại bản cập nhật, xong thì bấm Bắt đầu. Nhạc chỉ chạy lại khi cập nhật xong.','iPair is waiting to finish an update (maybe power was lost last time). The app downloads it again; then tap Start. Music works again once the update is done.')
       :tr('Bản hiện tại: ','Current version: ')+fwName()+'. '+tr('Nhạc tạm dừng khoảng 2–3 phút.','Music pauses for about 2–3 minutes.');
     $('updPick').classList.remove('hidden'); $('updProg').classList.add('hidden'); this.step(0); this.bar(0); $('updMsg').textContent='';
@@ -858,7 +901,11 @@ function startDemo(m){ reset(); const pro=m==='pro'; S.link='demo'; S.devName='i
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>startDemo(b.dataset.demo));
 
 drawConnect();
-{ let l='vi'; try{ l=localStorage.getItem('up_lang')||l; }catch(e){} setLang(l==='en'?'en':'vi'); }
+/* hướng dẫn: mỗi lần chỉ mở một mục; máy tính bảng mở sẵn mục đầu */
+{ const d=[...document.querySelectorAll('.acc details')]; d.forEach(x=>x.addEventListener('toggle',()=>{ if(x.open) d.forEach(y=>{ if(y!==x) y.open=false; }); })); if(matchMedia('(min-width:700px)').matches) d[0].open=true; }
+addEventListener('resize',()=>showPre(S._sel));
+/* mặc định tiếng Anh; chỉ nhớ khi khách tự chọn */
+{ let l='en'; try{ l=localStorage.getItem('app_lang')||l; }catch(e){} setLang(l==='vi'?'vi':'en'); }
 { const m=/[?&]demo(=pro)?\b/.exec(location.search); if(m) startDemo(m[1]?'pro':'std'); }
 </script>
 </body>
