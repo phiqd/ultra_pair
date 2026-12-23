@@ -502,7 +502,7 @@ function drawFw(){ const s=FW.st, it=FW.item, isNew=s==='new'&&!S.noOta&&!!S.lin
   if(isNew) $('newT').textContent=tr('Có bản mới ','New version ')+it.ver;
   $('fwSt').textContent=S.noOta?tr('Máy này chưa cập nhật được qua app.','This unit can’t be updated from the app.'):s==='check'?tr('Đang kiểm tra bản mới…','Checking for updates…'):isNew?tr('Có bản mới ','New version ')+it.ver+'.':s==='ok'?tr('Bạn đang dùng bản mới nhất.','You have the latest version.'):s==='none'?tr('Chưa có bản cập nhật nào.','No updates available.'):s==='err'?tr('Chưa kiểm tra được: ','Could not check: ')+FW.why(FW.err):'';
   $('fwNotes').replaceChildren(...((isNew&&it.notes&&(it.notes[S.lang]||it.notes.vi))||[]).map(t=>{ const l=document.createElement('li'); l.textContent=t; return l; }));
-  const b=$('fwBtn'); b.classList.toggle('hidden',!!S.noOta); b.classList.toggle('pri',isNew); b.disabled=s==='check'; b.textContent=isNew?tr('Cập nhật','Update'):tr('Kiểm tra','Check'); $('fwFile').classList.toggle('hidden',!!S.noOta); $('fwExt').textContent=byUfw()?'.ufw':'.bin'; }
+  const b=$('fwBtn'); b.classList.toggle('hidden',!!S.noOta||OTA.run); b.classList.toggle('pri',isNew); b.disabled=s==='check'; b.textContent=isNew?tr('Cập nhật','Update'):tr('Kiểm tra','Check'); $('fwFile').classList.toggle('hidden',!!S.noOta); $('fwExt').textContent=byUfw()?'.ufw':'.bin'; }
 $('fwBtn').onclick=()=>FW.st==='new'?FW.run():FW.check(); document.querySelector('[data-upd]').onclick=()=>FW.run();
 
 /* ---------- trạng thái ---------- */
@@ -664,9 +664,9 @@ const OTA={run:false,stop:false,w:[],chunk:120,
     if(S.link!=='ble'){ toast(tr('Cần kết nối thiết bị thật','Connect a real device first')); return; }
     const data=new Uint8Array(await file.arrayBuffer()); if(!data.length||await wrongFile(file.name)) return;
     if(!await ask({t:tr('Cập nhật iPair?','Update iPair?'),p:tr(`${file.name}\nNhạc tạm dừng 2–3 phút. Giữ màn hình mở.`,`${file.name}\nMusic pauses for 2–3 minutes. Keep this screen open.`),y:tr('Cập nhật','Update')})) return;
-    this.run=true; this.stop=false; $('otaBox').classList.remove('hidden'); clearInterval(pingT);
+    this.run=true; this.stop=false; $('otaBox').classList.remove('hidden'); $('otaStop').classList.remove('hidden'); drawFw(); clearInterval(pingT); pingT=null;
     while(busy) await new Promise(r=>setTimeout(r,50));
-    const t0=performance.now();
+    const t0=performance.now(); let lock=null; try{ lock=await navigator.wakeLock.request('screen'); }catch(e){}
     try{
       const pB=this.wait(/^(OK|ERR) OTA/,8000); await this.write(enc.encode(`OTA BEGIN size=${data.length} crc=${crc16(data).toString(16).padStart(4,'0')}\n`));
       const r=await pB; if(!r||!/^OK OTA BEGIN/.test(r)) throw new Error(r||tr('chip không trả lời','no reply'));
@@ -687,7 +687,8 @@ const OTA={run:false,stop:false,w:[],chunk:120,
       if(!ap||!/^OK OTA APPLY/.test(ap)) throw new Error(ap||'apply');
       $('otaBar').style.width='100%'; this.msg(tr('Xong! iPair đang khởi động lại với firmware mới.','Done! iPair is restarting with the new firmware.'));
     }catch(err){ this.msg(tr('Lỗi: ','Failed: ')+(err.message||err)+tr(' · máy vẫn chạy bản cũ',' · old firmware still running')); try{ if(rx) await this.write(enc.encode('OTA ABORT\n')); }catch(x){} }
-    this.run=false; if(S.link==='ble'&&!pingT) pingT=setInterval(()=>send('PING'),60000);
+    try{ lock&&lock.release(); }catch(e){}
+    this.run=false; $('otaStop').classList.add('hidden'); drawFw(); if(S.link==='ble'&&!pingT) pingT=setInterval(()=>send('PING'),60000);
   }};
 $('otaFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(byUfw()){ if(!await UPD.useFile(f)) return; UPD.open('start',true); } else OTA.start(f); };
 $('otaStop').onclick=()=>{ OTA.stop=true; };
