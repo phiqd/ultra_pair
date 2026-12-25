@@ -662,6 +662,7 @@ function onLine(raw){
     if(k.reason==='connected'){ if(SC.own) send('FIND DROP'); /* đã báo trước "nhạc sẽ ngắt trong lúc tìm" */ else endScan(false); }
     else { endScan(false); if(k.reason==='busy') toast(tr('iPair đang bận nối thiết bị, thử lại sau ít giây','iPair is busy connecting, try again in a few seconds')); else if(k.reason==='denied'){ S.find=false; $('bPair').click(); } else errToast(rest); } }
   else if(head==='ERR'&&/^PICK/.test(rest)){ SC.picking=''; drawScan(); toast(tr('Không chọn được thiết bị này','Could not choose this one')); }
+  else if(head==='ERR'&&/^BLE/.test(rest)) byeNo=true; /* firmware trước V2.16.0 chưa có lệnh tắt BLE */
   else if(head==='OK'){ if(/^SAVE/.test(rest)&&!saveT) saveMsg(tr('Đã lưu','Saved')); }
   else if(head==='ERR'){ if(/^SAVE/.test(rest)){ S.noSave=true; saveMsg(''); toast(tr('Bản iPair này chưa lưu được. Chỉnh sẽ mất khi tắt máy.','This iPair version can’t save. Changes are lost when it turns off.')); }
     else if(/denied/.test(rest)){ if(S.freqTry&&Date.now()-S.freqTry<2000){ S.freqTry=0; toast(tr('Đổi tần số cần cập nhật iPair','Changing frequency needs an iPair update')); setTimeout(()=>send('GET'),300); } else toast(tr('Bản iPair này chưa có chức năng đó','This iPair version doesn’t support that')); }
@@ -705,7 +706,12 @@ function setProd(model){
 }
 function showApp(on){ $('scrConnect').classList.toggle('hidden',on); $('scrApp').classList.toggle('hidden',!on); if(page) back(); showPage(null); if(on) renderAll(); else document.querySelector('meta[name=theme-color]').content='#1F55E6'; scrollTo(0,0); noBle(); }
 $('btnFind').onclick=connect; $('btnRe').onclick=()=>connectTo(dev);
-$('bLeave').onclick=async()=>{ if(S.link==='demo'){ cleanup(); return; } if(saveT){ flush(); await new Promise(r=>setTimeout(r,500)); } const d=dev; cleanup(); try{ d&&d.gatt.disconnect(); }catch(e){} };
+/* khách bấm ngắt: iPair (firmware từ V2.16.0) tắt BLE luôn và tự ngắt; máy cũ báo lỗi thì app tự ngắt như trước */
+let byeNo=false;
+$('bLeave').onclick=async()=>{ if(S.link==='demo'){ cleanup(); return; } if(S.link!=='ble') return; const d=dev, zz=ms=>new Promise(r=>setTimeout(r,ms)); S.link='bye'; $('bLeave').disabled=true;
+  if(saveT){ flush(); await zz(500); }
+  byeNo=false; send('BLE OFF'); for(let t=Date.now();d&&d.gatt.connected&&!byeNo&&Date.now()-t<1500;) await zz(50);
+  $('bLeave').disabled=false; cleanup(); try{ d&&d.gatt.disconnect(); }catch(e){} };
 addEventListener('visibilitychange',()=>{ if(document.hidden) flush(); });
 /* trình duyệt không có Bluetooth */
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -970,7 +976,7 @@ function demo(c){ const a=c.trim().split(/\s+/), v=a[0].toUpperCase();
   else if(v==='FIND'&&(a[1]||'').toUpperCase()==='STOP') demoOut('OK FIND stop=1');
   else if(v==='FIND'){ demoOut('OK FIND join=0'); demoOut('EVT FIND START ms=10240'); const L=[['7A:38:80:E7:99:80',-58,1,1,'WH-1000XM4'],['4F:9A:D7:92:EF:AC',-66,2,0,'Xiaomi Sound Outdoor'],['11:22:33:44:55:66',-74,2,0,'JBL Go 3'],['A0:B1:C2:D3:E4:F5',-83,0,0,'']]; L.forEach((d,i)=>setTimeout(()=>onLine(`EVT FIND DEV mac=${d[0]} rssi=${d[1]} kind=${d[2]} saved=${d[3]} name="${d[4]}"`),700+i*900)); setTimeout(()=>onLine('EVT FIND DONE n=4 wait_s=60'),4600); }
   else if(v==='PICK'){ demoOut('OK PICK mac='+a[1]); const n={'7A:38:80:E7:99:80':'WH-1000XM4','4F:9A:D7:92:EF:AC':'Xiaomi Sound Outdoor','11:22:33:44:55:66':'JBL Go 3'}[a[1]]||'Thiết bị Bluetooth'; setTimeout(()=>{ onLine(`EVT FIND OK mac=${a[1]} name="${n}"`); onLine(`ST state=A2DP mac=${a[1]} name="${n}" rssi=-62 ipod=NEW`); },1800); } }
-function startDemo(m){ reset(); const pro=m==='pro'; S.link='demo'; S.devName='iPair - 1A2B'; setProd(); showApp(true); idnStart();
+function startDemo(m){ reset(); const pro=m==='pro'; S.link='demo'; S.devName=(pro?'iPair Pro':'iPair')+' - 1A2B'; setProd(); showApp(true); idnStart();
   setTimeout(()=>['INFO fw='+(pro?'V2.14.0':'V2.14.0-1M')+' proto=1 model='+(pro?'pro':'std')+' find=1 eqf=1 ld=1','P name=ld_en v=0','P name=ld_db v=8','EVT ENC_ON fs=44100 mode=JOINT bitpool=53 kbps=328','EVT VOL vol=18 max=32 src=sync','ST state=A2DP mac=7A:38:80:E7:99:80 name="WH-1000XM4" rssi=-58 ipod=NEW plab=0','P name=eq1_g v=6','P name=eq2_g v=3.5','P name=eq5_g v=0.5','P name=eq_en v=1','P name=auto_off v=600 max=1800'].forEach(demoOut),700); }
 
 /* ---------- máy tính: đổi bố cục khi cửa sổ đủ rộng và dùng chuột ---------- */
