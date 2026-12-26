@@ -1,0 +1,14 @@
+{
+  "iPair": {
+    "ver": "1.0.26",
+    "file": "ipair_v1.0.26.ufw",
+    "size": 1761888,
+    "sha256": "0312b8acf6b1a92552fbf27f99763642950d1f170ff091c4e9876262cd1d7a68"
+  },
+  "iPair_Pro": {
+    "ver": "1.0.26",
+    "file": "ipairpro_v1.0.26.ufw",
+    "size": 1762176,
+    "sha256": "c507899055d851e90a39dffefcebfff8c51237313f11afa0b6b2cf1f006fb9f6"
+  }
+}
