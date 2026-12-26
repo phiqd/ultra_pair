@@ -689,7 +689,7 @@ async function connectTo(d){ dev=d; const bs=[$('btnFind'),$('btnRe')]; bs.forEa
   try{
     if(!d._ip){ d._ip=1; d.addEventListener('gattserverdisconnected',()=>{ if(UPD.on||d!==dev) return; if(S.link==='ble'){ cleanup(); toast(tr('Đã mất kết nối với iPair','Lost connection to iPair')); } }); }
     let to; const srv=await Promise.race([d.gatt.connect(),new Promise((_,j)=>{ to=setTimeout(()=>{ try{ d.gatt.disconnect(); }catch(e){} j(new Error('timeout')); },15000); })]).finally(()=>clearTimeout(to)); let svc=null; try{ svc=await srv.getPrimaryService(SVC); }catch(e){}
-    if(!svc){ await srv.getPrimaryService(AE00); S.devName=d.name||''; S.prod=/Pro/i.test(S.devName)?'iPair Pro':'iPair'; S.prodFromModel=/ Update$/i.test(S.devName)?1:0; UPD.dev=d; UPD.open('resume'); return; }
+    if(!svc){ await srv.getPrimaryService(AE00); S.devName=d.name||''; S.prod=/Pro/i.test(S.devName)?'iPair Pro':'iPair'; S.prodFromModel=/ Update$/i.test(S.devName)?1:0; FW.reset(); UPD.dev=d; UPD.open('resume'); return; }
     rx=await svc.getCharacteristic(RXU); const tx=await svc.getCharacteristic(TXU); dec=new TextDecoder(); buf='';
     await tx.startNotifications(); if(!tx._ip){ tx._ip=1; tx.addEventListener('characteristicvaluechanged',onNotify); }
     reset(); S.link='ble'; S.devName=d.name||''; UPD.dev=d; setProd(); showApp(true); idnStart();
@@ -913,7 +913,9 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
     if(!d._jl){ d._jl=1; d.addEventListener('gattserverdisconnected',()=>{ UPD.link&&UPD.link.onClose&&UPD.link.onClose(); }); }
     this.link=L; this.dev=d; return L; },
   ask(){ return new Promise(res=>{ this.want=res; this.btn(tr('Tiếp tục','Continue'),true); }); },
-  async pickDev(){ const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'iPair'}],optionalServices:[AE00,SVC]}); $('updDev').textContent=d.name||''; return d; },
+  async pickDev(){ const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'iPair'}],optionalServices:[AE00,SVC]}); const n=d.name||'';
+    if(/ Update$/i.test(n)&&/Pro/i.test(n)!==isPro()) throw new Error(tr(`thiết bị vừa chọn không phải ${S.prod}`,`the chosen device is not ${S.prod}`));
+    $('updDev').textContent=n; return d; },
   async getLink(why){
     if(why==='first'){ if(this.dev&&this.dev.gatt.connected) return this.mkLink(this.dev);
       if(this.dev){ try{ await this.dev.gatt.connect(); return await this.mkLink(this.dev); }catch(e){} }
@@ -934,6 +936,7 @@ const UPD={on:false,mode:'',data:null,name:'',size:[0,0],sent:0,want:null,
   /* tải bản mới từ mạng rồi mới cho bấm Bắt đầu */
   async load(){ const b=$('updGo'), tok=this.tok={}; const mine=()=>this.on&&this.tok===tok&&!JLO.run; b.disabled=true; this.data=null; this.byHand=false; this.showFile(); this.btn(tr('Đang tải…','Downloading…'),true); b.disabled=true;
     try{ if(!FW.item) await FW.check(this.mode==='resume'?(/Pro/i.test(S.devName||'')?'iPair_Pro':'iPair'):undefined); const it=FW.item; if(!it) throw new Error(tr('không tìm thấy bản cập nhật trên mạng','no update found online')); if(!mine()) return;
+      if(/pro/i.test(it.name)!==isPro()){ FW.reset(); throw new Error(tr('file không đúng loại máy','the file is for another model')); }
       this.msg(tr('Đang tải bản ','Downloading ')+it.ver+'…'); const d=await FW.download(it,p=>{ if(mine()) this.bar(p); }); if(!mine()) return; this.data=d; this.name=it.name; this.showFile(); this.bar(100); this.msg(tr('Đã tải xong bản ','Downloaded ')+it.ver+tr('. Bấm Bắt đầu để cập nhật.','. Tap Start to update.')); this.btn(tr('Bắt đầu','Start'),true); }
     catch(e){ if(!mine()) return; JLO.log('tải lỗi',e&&e.message); this.bar(0); this.msg(tr('Chưa tải được: ','Could not download: ')+FW.why(e)); this.btn(tr('Tải lại','Try again'),true); this.reload=true; } },
   open(mode,hand){ this.reload=false; this.on=true; this.mode=mode; this.want=null; $('updLog').textContent=''; JLO.log('trang v3 rcsp-6',mode,'fw',S.fw,'ota',S.ota,navigator.userAgent.slice(0,60)); $('upd').classList.remove('hidden'); $('updDev').textContent=S.devName||'';
