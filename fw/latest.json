@@ -1,14 +1,14 @@
 {
   "iPair": {
-    "ver": "1.0.27",
-    "file": "ipair_v1.0.27.ufw",
-    "size": 1776736,
-    "sha256": "fd7728e009a275c82dbad144fb4956c03cef460a41346ef270c7dc389c374f94"
+    "ver": "1.0.28",
+    "file": "ipair_v1.0.28.ufw",
+    "size": 1776992,
+    "sha256": "2329bd3fb60af5abd8956cd5df542df349de57032d6de802cc243e841b82d7cd"
   },
   "iPair_Pro": {
-    "ver": "1.0.27",
-    "file": "ipairpro_v1.0.27.ufw",
-    "size": 1777024,
-    "sha256": "7467c58d235199cfca6806a0756f1a36e66ba362546f688f6e384624987c119e"
+    "ver": "1.0.28",
+    "file": "ipairpro_v1.0.28.ufw",
+    "size": 1777280,
+    "sha256": "0d99201616487d8a13c4a6d7bea9f1ee3fd2c9bcbf7c2d430bf6755e44dcfb35"
   }
 }
